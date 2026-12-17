@@ -6,17 +6,17 @@
   <title>Địa lí 12 | Ôn tập cuối kì I</title>
   <style>
     :root {
-      --deep: #103e46;
-      --teal: #097d78;
-      --lime: #bded79;
-      --ink: #152d35;
-      --line: #dbe6e6;
-      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      --deep: #20275c;
+      --teal: #555bd2;
+      --lime: #d4fa9f;
+      --ink: #19243e;
+      --line: #e0e5ef;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; overflow: hidden; background: #f5f8f9; }
+    html, body { height: 100%; overflow: hidden; background: #f2f5fb; }
     .topbar {
-      height: 52px;
+      height: 56px;
       background: var(--deep);
       color: #fff;
       display: flex;
@@ -24,7 +24,7 @@
       justify-content: space-between;
       padding: 0 16px;
       gap: 12px;
-      border-bottom: 1px solid #0a2a30;
+      border-bottom: 1px solid #38427d;
     }
     .brand {
       display: flex;
@@ -52,7 +52,7 @@
     .tabs button {
       border: 0;
       background: transparent;
-      color: #c5dcd7;
+      color: #d8ddf9;
       font-weight: 600;
       font-size: 0.88rem;
       padding: 8px 14px;
@@ -62,7 +62,7 @@
     .tabs button:hover { background: rgba(255,255,255,0.1); color: #fff; }
     .tabs button.active { background: var(--teal); color: #fff; }
     .frame-wrap {
-      height: calc(100% - 52px);
+      height: calc(100% - 56px);
       width: 100%;
     }
     iframe {
@@ -71,6 +71,7 @@
       border: 0;
       display: block;
     }
+    .tabs button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
     @media (max-width: 520px) {
       .brand span { display: none; }
       .tabs button { padding: 7px 10px; font-size: 0.82rem; }
@@ -83,14 +84,14 @@
       <div class="mark">Đ12</div>
       <span>Địa lí 12 · Ôn tập cuối kì I</span>
     </div>
-    <nav class="tabs">
-      <button id="tab-student" class="active" type="button">Ôn luyện học sinh</button>
-      <button id="tab-teacher" type="button">Quản trị giáo viên</button>
+    <nav class="tabs" aria-label="Chọn chế độ">
+      <button id="tab-student" class="active" type="button" aria-pressed="true">Ôn luyện học sinh</button>
+      <button id="tab-teacher" type="button" aria-pressed="false">Quản trị giáo viên</button>
     </nav>
   </header>
 
   <div class="frame-wrap">
-    <iframe id="app-frame" src="On_luyen_Dia_li_12_Hoc_sinh.html" title="Địa lí 12"></iframe>
+    <iframe id="app-frame" src="On_luyen_Dia_li_12_Hoc_sinh.html?v=20261217-v2" title="Địa lí 12"></iframe>
   </div>
 
   <script>
@@ -104,12 +105,17 @@
     let teacherUnlocked = false;
 
     tabStudent.addEventListener("click", () => {
+      if (tabStudent.classList.contains("active")) return;
       tabStudent.classList.add("active");
       tabTeacher.classList.remove("active");
-      frame.src = "On_luyen_Dia_li_12_Hoc_sinh.html";
+      tabStudent.setAttribute("aria-pressed","true");
+      tabTeacher.setAttribute("aria-pressed","false");
+      frame.title = "Ôn luyện học sinh";
+      frame.src = "On_luyen_Dia_li_12_Hoc_sinh.html?v=20261217-v2";
     });
 
     tabTeacher.addEventListener("click", () => {
+      if (tabTeacher.classList.contains("active")) return;
       if (!teacherUnlocked) {
         const input = prompt("Nhập mã khóa dành cho giáo viên:");
         if (input === null) return;
@@ -121,7 +127,10 @@
       }
       tabTeacher.classList.add("active");
       tabStudent.classList.remove("active");
-      frame.src = "Quan_tri_Giao_vien_Dia_li_12.html";
+      tabStudent.setAttribute("aria-pressed","false");
+      tabTeacher.setAttribute("aria-pressed","true");
+      frame.title = "Quản trị giáo viên";
+      frame.src = "Quan_tri_Giao_vien_Dia_li_12.html?v=20261217-v2";
     });
   </script>
 </body>
