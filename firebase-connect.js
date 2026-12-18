@@ -12,7 +12,7 @@ const config={
 };
 export const TEACHER_UID="zYXEBuZZR6RmH7RC7JdMgugcLsn2";
 export const SITE="https://onluyendiali12.vercel.app/";
-export const C={roster:"dia12V8Roster", grants:"dia12V8Grants", bindings:"dia12V8Bindings", codes:"dia12V9CodeAccess", meta:"dia12V8Meta", assignments:"dia12V8Assignments", progress:"dia12V8Progress", sessions:"dia12V8Sessions"};
+export const C={roster:"dia12V8Roster", grants:"dia12V8Grants", bindings:"dia12V8Bindings", codes:"dia12V9CodeAccess", challenges:"dia12V10Challenges", qCatalog:"dia12V10QuestionCatalog",qRevisions:"dia12V10QuestionRevisions",qDrafts:"dia12V10QuestionDrafts", meta:"dia12V8Meta", assignments:"dia12V8Assignments", progress:"dia12V8Progress", sessions:"dia12V8Sessions"};
 export function connect(role){
   const app=initializeApp(config,"dia12-v8-"+role);
   const auth=A.getAuth(app), firestore=F.getFirestore(app);
