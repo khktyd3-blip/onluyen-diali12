@@ -8,7 +8,7 @@ function finish(s){s.accuracy=s.units?100*s.correct/s.units:null;s.status=s.atte
 function add(s,g){s.available++;if(g){s.attempted++;s.correct+=g.count;s.units+=g.total;s.full+=+g.correct}}
 function pool(store,lessons){
  const ids=new Set(lessons.map(l=>Number(l.id))),seen=new Set();
- return store.activeQuestions().filter(q=>{const r=store.root(q.id);if(seen.has(r)||!ids.has(Number(q.lesson))||Number(q.term||1)!==1||!TYPES.includes(q.type))return false;seen.add(r);return true})
+ return store.activeQuestions().filter(q=>{const r=store.root(q.id);if(seen.has(r)||!ids.has(Number(q.lesson))||!TYPES.includes(q.type))return false;seen.add(r);return true})
 }
 function analyze(questions,lessons,records,store,grade,valid){
  const lm=new Map(lessons.map(l=>[Number(l.id),blank(Number(l.id),l.title)])),tm=new Map(TYPES.map(t=>[t,blank(t,LABELS[t])])),cells=new Map(),overall=blank("all","Tất cả"),items=[];
@@ -31,7 +31,7 @@ function focus(profile){
  const weak=orderedWeak(profile.lessons);
  if(weak.length)return{kind:"weak",ids:weak.slice(0,2).map(x=>x.key),types:orderedWeak(profile.types).map(x=>x.key),topics:weak.slice(0,2)};
  const hints=profile.lessons.filter(l=>l.status==="insufficient"&&l.correct<l.units).sort((a,b)=>a.accuracy-b.accuracy||a.attempted-b.attempted);
- const gap=profile.lessons.filter(l=>l.status==="empty"||l.status==="insufficient").sort((a,b)=>a.attempted-b.attempted||a.key-b.key);
+ const gap=profile.lessons.filter(l=>l.available&&(l.status==="empty"||l.status==="insufficient")).sort((a,b)=>a.attempted-b.attempted||a.key-b.key);
  if(gap.length){
   const topics=[...hints,...gap.filter(x=>!hints.includes(x))].slice(0,3);
   return{kind:"diagnostic",ids:topics.map(x=>x.key),types:[],topics}

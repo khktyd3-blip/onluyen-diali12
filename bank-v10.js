@@ -22,9 +22,11 @@ function validate(input){const q=cp(input);q.type=typeOf(q.type);if(!TYPE[q.type
  q.lesson=Number(q.lesson);q.term=Number(q.term||1);
  if(!Number.isInteger(q.lesson)||q.lesson<0||q.lesson>99||![1,2].includes(q.term))throw Error("Bài và học kì không hợp lệ.");
  if(q.lesson!==0&&q.term===1&&!HK1.includes(q.lesson))throw Error("Học kì I chỉ gồm các bài lí thuyết đến Bài 13.");
+ if(q.lesson!==0&&global.CurriculumV13&&global.CurriculumV13.byId[q.lesson]?.term!==q.term)throw Error("Chọn bài lí thuyết và học kì đúng chương trình. Không nhập bài thực hành.");
  if(q.term===2&&q.lesson<=13)throw Error("Học kì II cần số bài lớn hơn 13.");
  q.lessonTitle=requireText(q.lessonTitle||("Bài "+q.lesson),120,"Tên bài/chủ đề");
  q.stem=requireText(q.stem,9000,"Câu hỏi");
+ if(q.skillTag){q.skillTag=requireText(q.skillTag,90,"Mã kĩ năng");if(!/^[a-z0-9-]+$/.test(q.skillTag))throw Error("Mã kĩ năng không hợp lệ.")}else delete q.skillTag;
  q.difficulty=txt(q.difficulty)||"Chưa phân loại";
  if(!["Chưa phân loại","Nhận biết","Thông hiểu","Vận dụng"].includes(q.difficulty))throw Error("Mức độ không hợp lệ.");
  q.guide=requireText(q.guide,12000,"Hướng dẫn giải",q.type!=="short");
@@ -44,7 +46,7 @@ function validate(input){const q=cp(input);q.type=typeOf(q.type);if(!TYPE[q.type
 }
 function fingerprint(q){const normContext=(q.context||[]).map(b=>b.type==="text"?normal(b.text):b.type==="table"?JSON.stringify(b.rows?.map(r=>r.map(normal))):b.type==="chart"?JSON.stringify(b.series):b.type==="image"?String(b.src||"").slice(-120):"").join("|");let opts=q.type==="mc"?q.options:q.type==="tf"?q.statements:[];return [q.type,normal(q.stem),normContext,...(opts||[]).map(normal).sort()].join("~")}
 class Bank{
- constructor(base,byId){this.base=base;this.baseMap=Object.fromEntries(base.map(q=>[q.id,q]));this.byId=byId;this.catalog={};this.revisions={};this.drafts={};this.revRoots={};this.revLists={};this.loaded=false;this.titles=Object.fromEntries((global.BANK||[]).map(l=>[l.id,l.title]));}
+ constructor(base,byId){this.base=base;this.baseMap=Object.fromEntries(base.map(q=>[q.id,q]));this.byId=byId;this.catalog={};this.revisions={};this.drafts={};this.revRoots={};this.revLists={};this.loaded=false;this.titles=Object.fromEntries((global.CurriculumV13?.lessons||global.BANK||[]).map(l=>[l.id,l.title]));}
  root(id){return this.revRoots[id]||id}
  title(lesson){return this.titles[lesson]||("Bài "+lesson)}
  materialize(id,d){
@@ -79,18 +81,18 @@ function fromFields(f){
  if(txt(f.table))context.push({type:"table",rows:tableRows(f.table)});
  if(txt(f.image))context.push({type:"image",src:txt(f.image),alt:"Hình minh họa"});
  const data={lesson:Number(f.lesson),lessonTitle:f.lessonTitle,term:Number(f.term),type:typeOf(f.type),difficulty:f.difficulty,stem:f.stem,context,guide:f.guide,source:f.source,unit:f.unit,key:f.key};
- if(f.contextBaseId)data.contextBaseId=f.contextBaseId;
+ if(f.contextBaseId)data.contextBaseId=f.contextBaseId;if(txt(f.skillTag))data.skillTag=txt(f.skillTag);
  if(data.type==="mc")data.options=f.opts;else if(data.type==="tf")data.statements=f.opts;
  return validate(data);
 }
-const headers=["Bài","Tên bài/chủ đề","Học kì","Dạng","Mức độ","Câu hỏi","Ngữ liệu","A/a","B/b","C/c","D/d","Đáp án","Hướng dẫn giải","Đơn vị","Bảng số liệu","URL ảnh","Nguồn"];
+const headers=["Bài","Tên bài/chủ đề","Học kì","Dạng","Mức độ","Câu hỏi","Ngữ liệu","A/a","B/b","C/c","D/d","Đáp án","Hướng dẫn giải","Đơn vị","Bảng số liệu","URL ảnh","Nguồn","Mã kĩ năng"];
 function headerNorm(x){return normal(x).normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d").replace(/[^a-z0-9]/g,"")}
 function importRows(rows){if(!Array.isArray(rows)||!rows.length)throw Error("Tệp rỗng.");let idx=rows.findIndex((r,i)=>i<30&&r.map(headerNorm).includes("cauhoi")&&r.map(headerNorm).includes("dapan")&&r.map(headerNorm).includes("dang"));if(idx<0)throw Error("Không tìm thấy các cột Câu hỏi, Dạng, Đáp án. Dùng file Excel mẫu.");let heads=rows[idx].map(headerNorm);let data=[],errors=[];
- for(let i=idx+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>txt(x)))continue;const get=n=>r[heads.indexOf(headerNorm(n))]??"";try{data.push({row:i+1,question:fromFields({lesson:get("Bài"),lessonTitle:get("Tên bài/chủ đề"),term:get("Học kì")||1,type:get("Dạng"),difficulty:get("Mức độ"),stem:get("Câu hỏi"),contextText:get("Ngữ liệu"),opts:["A/a","B/b","C/c","D/d"].map(get),key:get("Đáp án"),guide:get("Hướng dẫn giải"),unit:get("Đơn vị"),table:get("Bảng số liệu"),image:get("URL ảnh"),source:get("Nguồn")})})}catch(e){errors.push({row:i+1,message:e.message})}}
+ for(let i=idx+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>txt(x)))continue;const get=n=>r[heads.indexOf(headerNorm(n))]??"";try{data.push({row:i+1,question:fromFields({lesson:get("Bài"),lessonTitle:get("Tên bài/chủ đề"),term:get("Học kì")||1,type:get("Dạng"),difficulty:get("Mức độ"),stem:get("Câu hỏi"),contextText:get("Ngữ liệu"),opts:["A/a","B/b","C/c","D/d"].map(get),key:get("Đáp án"),guide:get("Hướng dẫn giải"),unit:get("Đơn vị"),table:get("Bảng số liệu"),image:get("URL ảnh"),source:get("Nguồn"),skillTag:get("Mã kĩ năng")})})}catch(e){errors.push({row:i+1,message:e.message})}}
  if(data.length+errors.length>200)throw Error("Mỗi lần nhập tối đa 200 câu; chia tệp thành nhiều phần.");
  return {data,errors}
 }
 function exportRow(q,store){const a=q.options||q.statements||[],c=q.context||[],text=c.filter(x=>x.type==="text").map(x=>x.text).join("\n"),t=c.find(x=>x.type==="table"),chart=c.find(x=>x.type==="chart"),image=c.find(x=>x.type==="image"&&/^https:/.test(x.src));let chartText="";if(chart?.series&&chart?.years){chartText=JSON.stringify(chart.series)}const key=q.type==="mc"?"ABCD"[q.key]:q.type==="tf"?q.key.map(x=>x?"Đ":"S").join(","):q.key;
- return [q.lesson,q.lessonTitle||store.title(q.lesson),q.term||1,q.type,q.difficulty||"Chưa phân loại",q.stem,text,...Array.from({length:4},(_,i)=>a[i]||""),key,q.guide||"",q.unit||"",t?t.rows.map(r=>r.join("|")).join("\n"):"",image?.src||"",q.source||"",q.id,c.some(b=>b.type==="chart"||b.type==="image"&&!/^https:/.test(b.src))?"Có media gốc; giữ trong website":""] }
+ return [q.lesson,q.lessonTitle||store.title(q.lesson),q.term||1,q.type,q.difficulty||"Chưa phân loại",q.stem,text,...Array.from({length:4},(_,i)=>a[i]||""),key,q.guide||"",q.unit||"",t?t.rows.map(r=>r.join("|")).join("\n"):"",image?.src||"",q.source||"",q.skillTag||"",q.id,c.some(b=>b.type==="chart"||b.type==="image"&&!/^https:/.test(b.src))?"Có media gốc; giữ trong website":""] }
 global.BankV10={Bank,pack,unpack,TYPE,HK1,randomId,validate,editable,fromFields,fingerprint,headers,importRows,exportRow,keyOf,cp,normal};
 })(window);
