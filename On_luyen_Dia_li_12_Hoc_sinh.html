@@ -581,7 +581,11 @@ dialog.quiz-mobile-map:not([open]){display:none}
 @media(prefers-reduced-motion:reduce){.v155-topic .v11-lesson{transition:none!important;transform:none!important}}
 </style>
 
-</head>
+<style>
+.draft-shelf{margin:0 0 24px;padding:18px 20px;background:#fff;border:1px solid #a8d8cd;border-top:4px solid #087d75;border-radius:18px;box-shadow:0 8px 24px #164b4310}
+.draft-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}.draft-head h2{font-size:1.16rem;color:#085f59;display:flex;align-items:center;gap:8px;margin:0}.draft-head h2 span{font-size:.8rem;background:#d9f5ec;color:#075a50;padding:2px 9px;border-radius:20px}.draft-head p,.draft-details p{margin:0;color:#557079;font-size:.85rem}.draft-row{display:flex;align-items:center;gap:18px;padding:12px 0;border-top:1px solid #dcebe7}.draft-details{flex:1;min-width:0}.draft-details h3{margin:0 0 5px;font-size:1rem;overflow-wrap:anywhere}.draft-details .meter{margin-top:8px;height:6px}.draft-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.draft-actions .btn{min-height:42px;padding:8px 14px;font-size:.85rem}
+@media(max-width:620px){.draft-shelf{padding:12px 14px;margin-bottom:14px}.draft-head{gap:4px;margin-bottom:10px}.draft-head p{font-size:.77rem}.draft-row{display:block;padding:10px 0}.draft-actions{margin-top:10px}.draft-actions .primary{flex:1}.draft-details p{font-size:.8rem}}
+</style></head>
 <body>
 <div id="root"></div><div id="student-sync" hidden class="sync-badge" role="status"></div>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Xác nhận</h2><p id="confirm-copy"></p><div class="dialog-actions"><button value="cancel" class="btn outline">Quay lại</button><button value="ok" class="btn primary" id="confirm-ok">Đồng ý</button></div></form></dialog>
@@ -769,13 +773,17 @@ function pickVariants(pool,n,seen=()=>false,used=new Set()){
  const result=[],counts={},shuf=a=>a.map(q=>({q,r:Math.random()})).sort((a,b)=>a.r-b.r).map(x=>x.q);
  let left=shuf(pool);while(result.length<n&&left.length){
   left.sort((a,b)=>((used.has(a.family||a.id)?1:0)-(used.has(b.family||b.id)?1:0))||((seen(a)?1:0)-(seen(b)?1:0))||((counts[a.lesson]||0)-(counts[b.lesson]||0)));
-  const q=left.shift();result.push(q);used.add(q.family||q.id);counts[q.lesson]=(counts[q.lesson]||0)+1;
+  const q=left.shift(),key=q.family||bankStore.root(q.id);if(used.has(key))continue;result.push(q);used.add(key);counts[q.lesson]=(counts[q.lesson]||0)+1;
  }return result;
 }
 const GENERATED=buildVariants();
 
 const lessons=window.BANK, bank=lessons.flatMap(l=>l.questions), fixedExams=window.FIXED_EXAMS, allQuestions=[...bank,...fixedExams.flatMap(e=>e.questions),...GENERATED], byId=Object.fromEntries(allQuestions.map(q=>[q.id,q])), byLesson=Object.fromEntries(lessons.map(l=>[l.id,l]));
 const bankStore=new BankV10.Bank(allQuestions,byId);
+// V15.6: legacy variants remain resolvable; no variant is sampled into a new ordinary lesson.
+function studyQuestions(){return [...bankStore.active(bank),...bankStore.additions()].filter(q=>q.lesson>0&&!GENERATED_ROOTS.has(bankStore.root(q.id)))}
+const GENERATED_ROOTS=new Set(GENERATED.map(q=>q.id));
+const studyStore={activeQuestions:studyQuestions,root:id=>bankStore.root(id)};
 const root=document.getElementById('root'), dialog=document.getElementById('confirm-dialog'), STORE_PREFIX='dia12-hki-student-v2:';
 const PROFILE_KEY='dia12-hki-student-last-v2';
 let studentCode='',cloudSid='';
@@ -790,7 +798,8 @@ const vn=(n,d=0)=>Number(n).toLocaleString('vi-VN',{maximumFractionDigits:d,mini
 const shuffle=arr=>{let a=[...arr];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const meter=(p,dark=false)=>'<div class="meter'+(dark?' dark':'')+'" role="progressbar" aria-valuenow="'+p+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+clamp(p,0,100)+'%"></span></div>';
 function readStore(){if(!studentCode)return {};try{let o=JSON.parse(localStorage.getItem(storeKey()));return o&&typeof o==='object'?o:{}}catch{return {}}}
-function loadProfile(){let st=readStore();st.records=st.records&&typeof st.records==='object'?st.records:{};st.history=Array.isArray(st.history)?st.history:[];st.xp=Number(st.xp)||0;st.streak=Number(st.streak)||0;st.best=Number(st.best)||0;st.sessions=Number(st.sessions)||0;if(st.session&&(!Array.isArray(st.session.queue)||!st.session.queue.length||st.session.queue.some(id=>!byId[id])))st.session=null;return st}
+function loadProfile(){let st=readStore();st.records=st.records&&typeof st.records==='object'?st.records:{};st.history=Array.isArray(st.history)?st.history:[];st.xp=Number(st.xp)||0;st.streak=Number(st.streak)||0;st.best=Number(st.best)||0;st.sessions=Number(st.sessions)||0;if(st.session&&!validDraft(st.session))st.session=null;st.pausedSessions=Array.isArray(st.pausedSessions)?st.pausedSessions.filter(s=>validDraft(s)&&!s.finished&&s.id!==st.session?.id):[];return st}
+function validDraft(s){return !!(s&&typeof s.id==='string'&&Array.isArray(s.queue)&&s.queue.length&&s.answers&&s.graded)}
 let state=loadProfile();
 let gradeScope=12,courseKind='lesson',examCategory='end1',yearScope='all',lessonStage='theory',currentSkill='',theoryCloud={};
 let view='home',group='Tất cả',lessonId=1,reviewType='all',toastTimer,confirmCallback=null;
@@ -835,10 +844,34 @@ function mobileStudyNav(selected){
 function studyMenu(selected){return '<dialog id="study-menu" aria-labelledby="study-menu-title"><header class="study-menu-head"><h2 id="study-menu-title">Khám phá Địa lí</h2><button type="button" class="study-menu-close" data-action="study-menu-close" aria-label="Đóng menu">✕</button></header><nav class="study-menu-list" aria-label="Menu học tập">'+nav(selected)+'</nav><div class="study-menu-tail"><button type="button" class="btn outline" data-action="export-teacher">↓ Xuất kết quả</button></div></dialog>'}
 function shell(content,active='home'){
  const selected=['self','duel','adaptive','skills','graduation','hsg'].includes(view)?view:view==='skill'?'skills':active;
- return '<div class="shell v11-shell"><header class="v11-header"><div class="header-inner"><button type="button" class="brand homelink" data-action="nav" data-view="home" aria-label="Về trang chủ"><span class="brand-mark" aria-hidden="true"><span>ĐL</span></span><span class="brand-text">Khám phá Địa lí<small>Học tập và ôn luyện</small></span></button><div class="v11-identity">'+soundButton()+'<span class="xp"><span aria-hidden="true">⭐</span> '+vn(state.xp)+' XP</span><button type="button" class="btn outline profile-chip" data-action="student-profile"><span class="avatar" aria-hidden="true">HS</span><span>'+h(studentCode||'Nhập mã HS')+'</span></button><button type="button" class="btn outline header-export" data-action="export-teacher" title="Xuất bản sao kết quả"><span aria-hidden="true">↓</span><span class="export-text">Xuất kết quả</span></button><button type="button" class="mobile-menu-trigger" data-action="study-menu-open" aria-haspopup="dialog" aria-controls="study-menu" aria-label="Mở menu học tập">☰</button></div></div><nav class="v11-nav" aria-label="Điều hướng học tập">'+nav(selected)+'</nav></header><main class="main v11-main">'+content+'</main><footer class="v11-footer"><strong>Khám phá Địa lí</strong><span>Học tập · Rèn kĩ năng · Tiến bộ</span></footer>'+mobileStudyNav(selected)+studyMenu(selected)+'</div>'
+ return '<div class="shell v11-shell"><header class="v11-header"><div class="header-inner"><button type="button" class="brand homelink" data-action="nav" data-view="home" aria-label="Về trang chủ"><span class="brand-mark" aria-hidden="true"><span>ĐL</span></span><span class="brand-text">Khám phá Địa lí<small>Học tập và ôn luyện</small></span></button><div class="v11-identity">'+soundButton()+'<span class="xp"><span aria-hidden="true">⭐</span> '+vn(state.xp)+' XP</span><button type="button" class="btn outline profile-chip" data-action="student-profile"><span class="avatar" aria-hidden="true">HS</span><span>'+h(studentCode||'Nhập mã HS')+'</span></button><button type="button" class="btn outline header-export" data-action="export-teacher" title="Xuất bản sao kết quả"><span aria-hidden="true">↓</span><span class="export-text">Xuất kết quả</span></button><button type="button" class="mobile-menu-trigger" data-action="study-menu-open" aria-haspopup="dialog" aria-controls="study-menu" aria-label="Mở menu học tập">☰</button></div></div><nav class="v11-nav" aria-label="Điều hướng học tập">'+nav(selected)+'</nav></header><main class="main v11-main">'+resumeNotice()+content+'</main><footer class="v11-footer"><strong>Khám phá Địa lí</strong><span>Học tập · Rèn kĩ năng · Tiến bộ</span></footer>'+mobileStudyNav(selected)+studyMenu(selected)+'</div>'
 }
-function resumeNotice(){let s=state.session;if(!s||s.finished)return '';let n=s.queue.filter(id=>hasAny(byId[id],s.answers[id])).length;return '<div class="resume"><div><h3>Tiếp tục phiên đang làm</h3><p class="muted">'+h(s.title)+' · '+n+'/'+s.queue.length+' câu đã nhập đáp án</p></div><button class="btn primary" data-action="resume">Tiếp tục</button></div>'}
-function lessonPool(id){return bankStore.activeQuestions().filter(q=>q.lesson===id)}
+function pendingSessions(){
+ const done=new Set((state.history||[]).map(x=>x.id)),seen=new Set();
+ return [state.session,...(state.pausedSessions||[])].filter(s=>{if(!validDraft(s)||s.finished||done.has(s.id)||seen.has(s.id))return false;seen.add(s.id);return true});
+}
+function stashCurrent(){const s=state.session;if(validDraft(s)&&!s.finished){state.pausedSessions=(state.pausedSessions||[]).filter(x=>x.id!==s.id);state.pausedSessions.unshift(s)}}
+function resumeSaved(id){
+ const s=pendingSessions().find(x=>x.id===id);
+ if(!s){toast('Không còn bài đang làm này.');return}
+ if(s.queue.some(qid=>!byId[qid])){toast('Chưa tải đủ câu hỏi của bài cũ. Hãy kiểm tra mạng rồi tải lại trang.');return}
+ if(state.session?.mode==='exam'&&!state.session.finished&&state.session.id!==s.id){toast('Em đang có đề tính giờ. Hãy hoàn thành đề đó trước.');return}
+ if(state.session?.id!==s.id)stashCurrent();
+ state.pausedSessions=(state.pausedSessions||[]).filter(x=>x.id!==s.id);state.session=s;
+ s.index=clamp(Number(s.index)||0,0,s.queue.length-1);s.reviewFlags=s.reviewFlags||{};
+ save();if(s.mode==='exam'&&timeRemaining(s)<=0){finish(true);return}setView('quiz');
+}
+function discardSaved(id){const s=pendingSessions().find(x=>x.id===id);if(!s)return;ask('Bỏ bài đang làm?','Đáp án chưa nộp của lượt này sẽ bị bỏ. Kết quả đã kiểm tra và lịch sử đã nộp vẫn được giữ.','Bỏ bài',()=>{if(state.session?.id===id)state.session=null;state.pausedSessions=(state.pausedSessions||[]).filter(x=>x.id!==id);save();render()})}
+function resumeNotice(){
+ const pending=pendingSessions();if(!pending.length)return '';
+ return '<section class="draft-shelf" aria-label="Bài đang làm"><div class="draft-head"><h2>↪ Bài đang làm <span>'+pending.length+'</span></h2><p>Đáp án và vị trí được lưu trên thiết bị này.</p></div>'+pending.map(s=>{
+ const ready=s.queue.every(id=>byId[id]),n=s.queue.filter(id=>byId[id]&&isAnswered(byId[id],s.answers[id])).length,p=percent(n,s.queue.length);
+ const info=n+'/'+s.queue.length+' câu đã trả lời · Câu '+(clamp(Number(s.index)||0,0,s.queue.length-1)+1)+(s.mode==='exam'?' · Đề tính giờ (thời gian vẫn chạy)':'');
+ return '<article class="draft-row"><div class="draft-details"><h3>'+h(s.title)+'</h3><p>'+h(info)+'</p>'+meter(p)+(ready?'':'<p>Chưa tải đủ câu hỏi.</p>')+'</div><div class="draft-actions"><button class="btn primary" data-action="resume" data-id="'+h(s.id)+'" '+(!ready?'disabled':'')+'>Tiếp tục →</button><button class="btn outline" data-action="discard-draft" data-id="'+h(s.id)+'">Bỏ lượt</button></div></article>'
+ }).join('')+'</section>';
+}
+function lessonPool(id){return studyQuestions().filter(q=>q.lesson===id)}
+function lessonBatchSize(mode){return mode==='tf'?4:mode==='short'?6:10}
 function noteFor(id){const n=theoryCloud[id]||CurriculumV13.notes[id]||null;return ArchV14.hasNote(n)?n:null}
 /* Theory reader V15.3: backwards compatible with title | content;
    optional two extra fields: recall question | compact answer. */
@@ -967,11 +1000,11 @@ function yearCourse(){
 }
 function studentSkills(){const list=[...CurriculumV13.skills];for(const [id,n] of Object.entries(theoryCloud))if(id.startsWith('s-custom-')&&n.title&&!list.some(sk=>sk.id===id.slice(2)))list.push({id:id.slice(2),title:n.title,desc:"Kĩ năng giáo viên bổ sung"});return list}
 function skillsPage(){
- return shell('<div class="detail-heading"><span class="section-label">KĨ NĂNG ĐỊA LÍ</span><h1>Trạm kĩ năng Địa lí</h1><p class="muted">Ôn công thức, phương pháp và vận dụng ngay vào câu hỏi.</p></div><div class="lessons v11-lessons">'+studentSkills().map((sk,i)=>{const qs=CurriculumV13.skillPool(bankStore,sk.id);return '<button class="lesson v11-lesson '+(i<5?'nature':i<8?'economy':'people')+'" data-action="skill-open" data-id="'+h(sk.id)+'"><div class="lesson-top"><span class="lesson-number">'+(i<5?'∑':i<7?'▥':i===7?'Đ/S':'◎')+'</span><span class="group">'+(qs.length?qs.length+' câu':'Chờ bài tập')+'</span></div><h3>'+h(sk.title)+'</h3><p class="small muted">'+h(sk.desc)+'</p><div class="lesson-next">Ôn phương pháp →</div></button>'}).join('')+'</div>','skills')
+ return shell('<div class="detail-heading"><span class="section-label">KĨ NĂNG ĐỊA LÍ</span><h1>Trạm kĩ năng Địa lí</h1><p class="muted">Ôn công thức, phương pháp và vận dụng ngay vào câu hỏi.</p></div><div class="lessons v11-lessons">'+studentSkills().map((sk,i)=>{const qs=CurriculumV13.skillPool(studyStore,sk.id);return '<button class="lesson v11-lesson '+(i<5?'nature':i<8?'economy':'people')+'" data-action="skill-open" data-id="'+h(sk.id)+'"><div class="lesson-top"><span class="lesson-number">'+(i<5?'∑':i<7?'▥':i===7?'Đ/S':'◎')+'</span><span class="group">'+(qs.length?qs.length+' câu':'Chờ bài tập')+'</span></div><h3>'+h(sk.title)+'</h3><p class="small muted">'+h(sk.desc)+'</p><div class="lesson-next">Ôn phương pháp →</div></button>'}).join('')+'</div>','skills')
 }
 function skillDetail(){
  const sk=studentSkills().find(x=>x.id===currentSkill);if(!sk)return skillsPage();
- const qs=CurriculumV13.skillPool(bankStore,sk.id),note=noteFor('s-'+sk.id);
+ const qs=CurriculumV13.skillPool(studyStore,sk.id),note=noteFor('s-'+sk.id);
  return shell('<div class="breadcrumb"><button class="return" data-action="nav" data-view="skills">Trạm kĩ năng</button><span>· '+h(sk.title)+'</span></div><div class="detail-heading"><h1>'+h(sk.title)+'</h1><p class="muted">Ôn nhanh phương pháp trước, sau đó luyện vận dụng.</p></div>'+lessonTheoryPanel(note,'s-'+sk.id,!!qs.length&&!!note)+'<section class="panel stack v13-next"><h2>Luyện vận dụng</h2><p class="muted">'+(qs.length?'Có '+qs.length+' câu tương ứng trong ngân hàng.':'Chưa có câu hỏi phù hợp. Giáo viên sẽ bổ sung sau.')+'</p><button class="btn primary" data-action="skill-practice" '+(!qs.length||!note?'disabled':'')+'>Đã ôn – luyện '+Math.min(10,qs.length)+' câu →</button></section>','skills')
 }
 function v11Action(icon,style,title,copy,action,target=''){
@@ -1018,7 +1051,7 @@ function gameAchievements(){
 }
 
 function adaptiveProfile(){
- const ls=CurriculumV13.activeLessons(bankStore,'all'),qs=AdaptiveV12.pool(bankStore,ls);
+ const ls=CurriculumV13.activeLessons(studyStore,'all'),qs=AdaptiveV12.pool(studyStore,ls);
  return AdaptiveV12.analyze(qs,ls,state.records,bankStore,grade,(q,a)=>hasAny(q,a));
 }
 const adaptiveStatus={empty:["Chưa luyện","empty"],insufficient:["Chưa đủ dữ liệu","insufficient"],weak:["Cần củng cố","weak"],practice:["Đang tiến bộ","practice"],good:["Khá vững","good"]};
@@ -1051,21 +1084,21 @@ function startAdaptive(lesson=0,type="all"){
 }
 
 function home(){
- const s=stats(bankStore.activeQuestions()),all=stats(bankStore.rootQuestions()),newStats=stats([...GENERATED,...bankStore.additions(false)]),ls=group==='Tất cả'?lessons:lessons.filter(l=>l.group===group),p=percent(s.attempted,s.total),due=Object.values(cloudAssignments).some(a=>!state.history.some(x=>x.assignmentId===a.id));
- const headline='<div class="dashboard-heading"><div><h1>Hôm nay em học gì?</h1></div><span class="question-total"><b>'+vn(bankStore.activeQuestions().length)+'</b> câu hỏi ôn luyện</span></div>';
+ const s=stats(studyQuestions()),all=stats(bankStore.rootQuestions()),newStats=stats([...GENERATED,...bankStore.additions(false)]),ls=group==='Tất cả'?lessons:lessons.filter(l=>l.group===group),p=percent(s.attempted,s.total),due=Object.values(cloudAssignments).some(a=>!state.history.some(x=>x.assignmentId===a.id));
+ const headline='<div class="dashboard-heading"><div><h1>Hôm nay em học gì?</h1></div><span class="question-total"><b>'+vn(studyQuestions().length)+'</b> câu hỏi theo bài</span></div>';
  const hero='<div class="hero-layout"><section class="v11-hero"><div class="hero-content"><h2>Khám phá thế giới.<br>Chinh phục Địa lí.</h2><p>Ôn kiến thức theo bài, luyện đề và theo dõi sự tiến bộ mỗi ngày.</p><div class="hero-cta"><button type="button" class="btn v11-start" data-action="go-course">🧭 Chọn bài học <span aria-hidden="true">→</span></button><button type="button" class="btn hero-secondary" data-action="practice-mixed">⚡ Luyện nhanh 10 câu</button></div></div><span class="hero-caption">Cảnh quan minh hoạ</span></section><section class="daily-progress"><div class="daily-head"><h2>Tiến độ của em</h2><button class="return v11-link" data-action="nav" data-view="progress">Chi tiết →</button></div><div class="progress-center"><div class="progress-ring" role="img" aria-label="Đã luyện '+p+' phần trăm câu hỏi đang sử dụng" style="--p:'+p+'%"><div><strong>'+p+'%</strong><span>Ngân hàng</span></div></div><div class="progress-details"><div><b>'+s.attempted+'<small>/'+s.total+'</small></b><span>Câu đã luyện</span></div><div><b>'+s.mastered+'</b><span>Câu đúng hoàn toàn</span></div></div></div><div class="progress-bottom"><div><span class="stat-icon amber" aria-hidden="true">⭐</span><div><b>'+vn(state.xp)+'</b><small>Điểm XP</small></div></div><div><span class="stat-icon melon" aria-hidden="true">🔥</span><div><b>'+state.best+'</b><small>Chuỗi đúng tốt nhất</small></div></div></div></section></div>';
  const actions='<section class="section v11-section"><div class="section-head"><h2>Chọn cách học của em</h2></div><div class="action-grid">'+v11Action('⚡','tile-mint','Luyện nhanh','10 câu tổng hợp từ kho luyện tập','practice-mixed')+v11Action('📝','tile-mint','Tự tạo đề','Chọn bài, dạng và số câu','nav','self')+v11Action('⏱️','tile-blue','Ôn luyện định kì','Giữa kì và cuối kì','nav','exam')+v11Action('🎓','tile-blue','Ôn luyện tốt nghiệp','Luyện kiến thức và đề tổng hợp','nav','graduation')+v11Action('🏅','tile-amber','Bồi dưỡng HSG','Chuyên đề và đề nâng cao','nav','hsg')+v11Action('⚔️','tile-amber','Thách đấu','So tài 10 câu với bạn','nav','duel')+'</div></section>';
  const skills='<section class="section v11-section"><div class="section-head"><h2>Trạm kĩ năng Địa lí</h2><button class="btn outline" data-action="nav" data-view="skills">Xem tất cả →</button></div><div class="skill-grid">'+v11Action('🧮','tile-pink','Công thức và tính toán','Ôn công thức, đổi đơn vị, làm tròn','nav','skills')+v11Action('📊','tile-violet','Bảng số liệu và biểu đồ','Chọn, đọc, nhận xét và giải thích','nav','skills')+v11Action('🔁','tile-neutral','Ôn lại câu sai',all.wrong+' câu cần luyện lại','nav','mistakes')+'</div></section>';
- return shell(headline+hero+resumeNotice()+(due?studentAssignmentsHTML():'')+gameHeader(gameProgress())+actions+yearCourse()+skills+adaptiveRecommendation(adaptiveProfile(),true)+(!due?studentAssignmentsHTML():''),'home')
+ return shell(headline+hero+(due?studentAssignmentsHTML():'')+gameHeader(gameProgress())+actions+yearCourse()+skills+adaptiveRecommendation(adaptiveProfile(),true)+(!due?studentAssignmentsHTML():''),'home')
 
 }
-function generatedPractice(lesson,type,n){let pool=bankStore.active(GENERATED).filter(q=>(!lesson||q.lesson===lesson)&&(type==='all'||q.type===type)),seen=q=>!!state.records[q.id],used=new Set(),chosen=[];if(type==='all'){let counts=[Math.ceil(n*.5),Math.floor(n*.2),0];counts[2]=n-counts[0]-counts[1];['mc','tf','short'].forEach((t,i)=>chosen.push(...pickVariants(pool.filter(q=>q.type===t),counts[i],seen,used)));if(chosen.length<n){let existing=new Set(chosen.map(q=>q.id));chosen.push(...pickVariants(pool.filter(q=>!existing.has(q.id)),n-chosen.length,seen,used))}}else chosen=pickVariants(pool,n,seen,used);return chosen}
-function generatedExam(){let seen=q=>!!state.records[q.id],used=new Set(),mc=pickVariants(bankStore.active(GENERATED).filter(q=>q.type==='mc'&&q.family.startsWith('K')),16,seen,used),data=pickVariants(bankStore.active(GENERATED).filter(q=>q.type==='mc'&&q.family.startsWith('S')),2,seen,used),text=pickVariants(bankStore.active(GENERATED).filter(q=>q.type==='tf'&&q.family.startsWith('T')),2,seen,used),charts=pickVariants(bankStore.active(GENERATED).filter(q=>q.type==='tf'&&q.family.startsWith('D')),2,seen,used),short=pickVariants(bankStore.active(GENERATED).filter(q=>q.type==='short'),6,seen,used);return [...mc,...data,...text,...charts,...short]}
+function generatedPractice(lesson,type,n){let pool=studyQuestions().filter(q=>(!lesson||q.lesson===lesson)&&(type==='all'||q.type===type)),seen=q=>!!state.records[q.id],used=new Set(),chosen=[];if(type==='all'){let counts=[Math.ceil(n*.5),Math.floor(n*.2),0];counts[2]=n-counts[0]-counts[1];['mc','tf','short'].forEach((t,i)=>chosen.push(...pickVariants(pool.filter(q=>q.type===t),counts[i],seen,used)));if(chosen.length<n){let existing=new Set(chosen.map(q=>q.id));chosen.push(...pickVariants(pool.filter(q=>!existing.has(q.id)),n-chosen.length,seen,used))}}else chosen=pickVariants(pool,n,seen,used);return chosen}
+function generatedExam(){const pool=studyQuestions(),seen=q=>!bankStore.latestRecord(state.records,q.id)?false:true,used=new Set();return ['mc','tf','short'].flatMap((t,i)=>pickVariants(pool.filter(q=>q.type===t),[18,4,6][i],seen,used))}
 function selfPracticePool(ids){
- const qs=[...bankStore.active(bank),...bankStore.active(GENERATED),...bankStore.additions()];
+ const qs=studyQuestions();
  return qs.filter(q=>ids.includes(q.lesson)&&q.lesson>0);
 }
-function selfPracticeLessons(){return CurriculumV13.activeLessons(bankStore,"all")}
+function selfPracticeLessons(){return CurriculumV13.activeLessons(studyStore,"all")}
 function selfPracticePage(){
  const list=selfPracticeLessons(),card=l=>'<label class="self-lesson"><input type="checkbox" name="self-lesson" value="'+l.id+'" '+(l.grade===gradeScope?'checked':'')+'><span><strong>'+h(ArchV14.label(l.id,true))+'</strong>'+h(l.title)+'</span></label>';
  return shell('<div class="breadcrumb"><button class="return" data-action="nav" data-view="home">Ôn luyện</button><span>· Tự tạo đề</span></div><div class="detail-heading"><span class="question-label">Luyện theo mục tiêu</span><h1>Tự tạo đề luyện tập</h1><p class="muted">Chọn bài và dạng câu hỏi muốn luyện. Mỗi lượt sẽ rút câu hỏi khác nhau từ kho đã được giáo viên đưa vào sử dụng.</p></div><form id="self-practice-form" class="panel stack"><div class="row"><h2>1. Chọn bài</h2><div class="self-buttons"><button type="button" class="btn outline" data-action="self-select-all">Chọn tất cả</button><button type="button" class="btn outline" data-action="self-select-none">Bỏ chọn</button></div></div><div class="self-lesson-grid">'+list.map(card).join("")+'</div>'+'<div class="self-rule"></div><h2>2. Chọn cách luyện</h2><div class="self-config"><label>Dạng câu hỏi<select id="self-type"><option value="all">Kết hợp 3 dạng</option><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng – sai</option><option value="short">Trả lời ngắn</option><option value="exam">Thi thử 45 phút (18 / 4 / 6)</option></select></label><label>Số câu<select id="self-count"><option value="10">10 câu</option><option value="20">20 câu</option><option value="30">30 câu</option></select></label></div><label class="self-priority"><input id="self-unseen" type="checkbox" checked> Ưu tiên câu em chưa luyện</label><p id="self-availability" class="notice" aria-live="polite"></p><button type="submit" id="self-start" class="btn primary">Tạo đề và bắt đầu →</button></form>','home');
@@ -1148,7 +1181,7 @@ function startDuel(id){
  const d=duels[id];
  if(!d||d.declined||duelFields(d).own||duelHistory(d)){toast('Lượt thách đấu đã hoàn thành hoặc không còn hiệu lực.');return}
  if(d.queue.some(q=>!byId[q]||byId[q].type!=='mc')){toast('Đang tải câu hỏi. Hãy thử lại.');return}
- if(state.session?.assignmentId===id&&!state.session.finished){setView('quiz');return}
+ if(pendingSessions().some(s=>s.assignmentId===id)){resumeSaved(pendingSessions().find(s=>s.assignmentId===id).id);return}
  start(d.queue.map(q=>byId[q]),'Thách đấu · '+duelFields(d).opponent,'challenge',d.id);
 }
 async function declineDuel(id){
@@ -1171,7 +1204,7 @@ function detail(){
  const header='<div class="breadcrumb"><button class="return" data-action="nav" data-view="home">← Tất cả bài học</button><span>· '+h(ArchV14.label(l.id,true))+'</span></div><section class="lesson-banner"><span class="lesson-banner-label">🧭 '+h(groupLabel(l.group))+'</span><h1>'+h(ArchV14.title(l.id))+'</h1><div class="lesson-banner-meta"><span class="lesson-banner-count">📝 '+qs.length+' câu hỏi</span><span>'+ (lessonStage==='practice'?'Luyện tập kiến thức':'Ôn lí thuyết bằng cách gợi nhớ')+'</span></div></section>';
  if(lessonStage!=='practice')return shell(header+lessonTheoryPanel(note,'b'+l.id,ready&&qs.length>0)+(!ready||!qs.length?'<div class="panel section muted">'+(!ready?'Giáo viên đang bổ sung lí thuyết.':'Giáo viên đang bổ sung câu hỏi.')+'</div>':''));
  const modes=[['quick','Luyện nhanh 10 câu','Rút câu hỏi của bài, ưu tiên đa dạng.'],['mc','Nhiều lựa chọn','Chọn một phương án đúng.'],['tf','Đúng – sai','Đánh giá từng nhận định.'],['short','Trả lời ngắn','Tính toán, xem hướng dẫn giải.']];
- return shell(header+'<div class="panel stack"><div class="row"><h3>Tiến độ bài học</h3><strong>'+st.attempted+'/'+st.total+'</strong></div>'+meter(percent(st.attempted,st.total))+'<button class="btn outline" data-action="theory-back">← Xem lại lí thuyết</button></div><section class="section"><div class="section-head"><h2>Chọn cách luyện</h2></div><div class="mode-grid">'+modes.map(([mode,title,desc])=>{const n=mode==='quick'?Math.min(10,qs.length):qs.filter(q=>q.type===mode).length;return '<div class="panel mode"><div><span class="count">'+n+'</span><h2>'+title+'</h2><p>'+desc+'</p></div><button class="btn '+(mode==='quick'?'primary':'outline')+'" data-action="start-lesson" data-mode="'+mode+'" '+(!n?'disabled':'')+'>Bắt đầu</button></div>'}).join('')+'</div></section>')
+ return shell(header+'<div class="panel stack"><div class="row"><h3>Tiến độ bài học</h3><strong>'+st.attempted+'/'+st.total+'</strong></div>'+meter(percent(st.attempted,st.total))+'<button class="btn outline" data-action="theory-back">← Xem lại lí thuyết</button></div><section class="section"><div class="section-head"><h2>Chọn cách luyện</h2></div><div class="mode-grid">'+modes.map(([mode,title,desc])=>{const available=mode==='quick'?qs.length:qs.filter(q=>q.type===mode).length,n=Math.min(lessonBatchSize(mode),available);return '<div class="panel mode"><div><span class="count">'+n+'</span><h2>'+title+'</h2><p>'+desc+' '+(n?'Mỗi lượt '+n+' câu, ưu tiên câu chưa luyện.':'')+'</p></div><button class="btn '+(mode==='quick'?'primary':'outline')+'" data-action="start-lesson" data-mode="'+mode+'" '+(!n?'disabled':'')+'>Bắt đầu</button></div>'}).join('')+'</div></section>')
 }
 function examPage(){
  const category=view==='graduation'?'tn':view==='hsg'?'hsg':examCategory,
@@ -1179,13 +1212,32 @@ function examPage(){
  sets=ArchV14.publicSets(theoryCloud).filter(a=>a.category===category),
  tabs=view==='exam'?'<div class="chips">'+['mid1','end1','mid2','end2','other'].map(c=>'<button class="chip '+(category===c?'selected':'')+'" data-action="exam-category" data-id="'+c+'">'+ArchV14.categories[c]+'</button>').join('')+'</div>':'',
  fixed=category==='end1'?'<section class="section"><div class="section-head"><h2>6 đề tham khảo cuối học kì I · Lớp 12</h2></div><div class="lessons">'+fixedExams.map(e=>'<button class="lesson" data-action="start-fixed" data-id="'+e.id+'"><h3>'+h(e.title)+'</h3><p class="small muted">28 câu · 45 phút · Đề ôn luyện tham khảo</p></button>').join('')+'</div></section>':'';
- return shell('<div class="detail-heading"><h1>'+title+'</h1><p class="muted">Luyện tập kiến thức và kĩ năng, không phải đề kiểm tra chính thức.</p>'+tabs+'</div><section class="section"><h2>Đề luyện được công bố</h2>'+(sets.length?'<div class="lessons v11-lessons">'+sets.map(a=>'<button class="lesson" data-action="public-set" data-id="'+h(a.id)+'"><span class="group">'+h(a.scope||'Liên khối')+'</span><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?'45 phút':'Luyện tập')+'</p></button>').join('')+'</div>':'<div class="panel"><p class="muted">Chưa có đề được công bố ở mục này. Em có thể tự tạo đề từ kho câu hỏi đang có.</p></div>')+'</section>'+fixed+'<section class="section panel row"><div><h2>Tự tạo đề theo phạm vi kiến thức</h2><p class="muted small">Chọn các bài thuộc bất kì khối lớp nào đang có câu hỏi.</p></div><button class="btn primary" data-action="nav" data-view="self">Tạo đề →</button></section>'+resumeNotice(),view)
+ return shell('<div class="detail-heading"><h1>'+title+'</h1><p class="muted">Luyện tập kiến thức và kĩ năng, không phải đề kiểm tra chính thức.</p>'+tabs+'</div><section class="section"><h2>Đề luyện được công bố</h2>'+(sets.length?'<div class="lessons v11-lessons">'+sets.map(a=>'<button class="lesson" data-action="public-set" data-id="'+h(a.id)+'"><span class="group">'+h(a.scope||'Liên khối')+'</span><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?'45 phút':'Luyện tập')+'</p></button>').join('')+'</div>':'<div class="panel"><p class="muted">Chưa có đề được công bố ở mục này. Em có thể tự tạo đề từ kho câu hỏi đang có.</p></div>')+'</section>'+fixed+'<section class="section panel row"><div><h2>Tự tạo đề theo phạm vi kiến thức</h2><p class="muted small">Chọn các bài thuộc bất kì khối lớp nào đang có câu hỏi.</p></div><button class="btn primary" data-action="nav" data-view="self">Tạo đề →</button></section>',view)
 }
-function mistakePage(){const all=bankStore.activeQuestions().filter(q=>{const r=bankStore.latestRecord(state.records,q.id)?.record;return r&&!r.correct});const filtered=reviewType==='all'?all:all.filter(q=>q.type===reviewType);return shell('<div class="detail-heading"><h1>Câu sai của em</h1><p class="muted">Luyện lại để củng cố kiến thức. Câu được làm đúng hoàn toàn sẽ tự rời khỏi danh sách này.</p></div><div class="panel stack"><div class="row"><div><h2>'+all.length+' câu cần luyện lại</h2><p class="small muted">Dựa trên kết quả lần làm gần nhất.</p></div><button class="btn primary" data-action="start-mistakes" '+(!filtered.length?'disabled':'')+'>Luyện lại</button></div><div class="chips">'+[['all','Tất cả'],['mc','Nhiều lựa chọn'],['tf','Đúng – sai'],['short','Trả lời ngắn']].map(([v,t])=>'<button class="chip '+(reviewType===v?'selected':'')+'" data-action="review-filter" data-type="'+v+'">'+t+'</button>').join('')+'</div></div><div class="section review-list">'+(filtered.length?filtered.map(q=>'<div class="review-row"><div><span class="review-type">'+h(ArchV14.label(q.lesson,true))+' · '+labels[q.type]+' · '+(q.generated?q.skill:q.exam?'Đề '+q.exam:'Câu '+q.number)+'</span><p>'+h(q.stem)+'</p></div><button class="btn outline" data-action="single" data-qid="'+q.id+'">Luyện</button></div>').join(''):'<div class="empty"><h2>'+(!all.length?'Chưa có câu sai':'Không có câu sai ở dạng này')+'</h2><p class="muted">Chọn bài học hoặc thử thách nhanh để bắt đầu.</p><button class="btn primary" data-action="nav" data-view="home">Ôn luyện ngay</button></div>')+'</div>','mistakes')}
-function progressPage(){let s=stats(bankStore.activeQuestions());return shell('<div class="detail-heading"><h1>Tiến độ của em</h1><p class="muted">Theo dõi kết quả học tập theo bài, đề luyện và câu luyện thêm.</p><button class="btn outline" style="margin-top:10px" data-action="nav" data-view="adaptive">Xem lộ trình cá nhân →</button></div><div class="stats-grid"><div class="stat"><span class="metric">Đã luyện</span><span class="value">'+s.attempted+'/'+s.total+'</span></div><div class="stat"><span class="metric">Đúng hoàn toàn</span><span class="value">'+s.mastered+'</span></div><div class="stat"><span class="metric">Phiên đã hoàn thành</span><span class="value">'+state.sessions+'</span></div></div><div class="section panel stack"><h2>Câu luyện thêm</h2><div class="row"><span>Đã luyện: '+stats(GENERATED).attempted+' / '+GENERATED.length+'</span><strong>Đúng hoàn toàn: '+stats(GENERATED).mastered+'</strong></div>'+meter(percent(stats(GENERATED).attempted,GENERATED.length))+'</div><section class="section panel"><div class="section-head"><h2>Tiến độ theo bài</h2></div><div class="table-scroll"><table class="progress-table"><thead><tr><th>Bài học</th><th>Đã luyện</th><th>Đúng</th><th>Tiến độ</th></tr></thead><tbody>' +CurriculumV13.lessons.map(l=>{let st=stats(lessonPool(l.id));return '<tr><td><button class="return" data-action="lesson" data-id="'+l.id+'">'+h(ArchV14.title(l.id))+'</button></td><td>'+st.attempted+'/'+st.total+'</td><td>'+st.mastered+'</td><td>'+(st.total?meter(percent(st.attempted,st.total)):'Chờ bổ sung')+'</td></tr>'}).join('')+'</tbody></table></div></section><section class="section cards-two"><div class="feature"><h3>Chuỗi đúng hiện tại: '+state.streak+'</h3><p>Kỷ lục: '+state.best+' câu liên tiếp · '+vn(state.xp)+' XP.</p></div><div class="feature"><h3>Tiến độ trực tuyến</h3><p>Giáo viên nhận kết quả tự động khi em có mạng.</p></div></section><div class="section panel stack"><h2>Gửi kết quả cho giáo viên</h2><p class="muted">Kết quả tự đồng bộ khi có kết nối mạng. Em có thể xuất bản sao Excel để lưu riêng.</p><button class="btn primary" data-action="export-teacher">Xuất bản sao Excel</button></div>'+gameAchievements()+studentHistoryHTML(),'progress')}
-function start(qs,title,mode='practice',assignmentId=''){if(!studentCode){openProfile();return}if(!assignmentId)qs=bankStore.active(qs);if(!qs.length){toast('Chưa có câu hỏi đang sử dụng để luyện.');return}if(mode==='exam'&&(qs.length!==28||qs.filter(q=>q.type==='mc').length!==18||qs.filter(q=>q.type==='tf').length!==4||qs.filter(q=>q.type==='short').length!==6)){toast('Đề chưa đủ cấu trúc 18/4/6. Hãy chọn đề khác.');return}
-const fresh=()=>{state.session={id:makeSessionId(),assignmentId,queue:qs.map(q=>q.id),title,mode,index:0,answers:{},graded:{},started:Date.now(),finished:false};save();setView('quiz')};
-if(state.session&&!state.session.finished)ask('Bắt đầu phiên mới?','Phiên đang làm sẽ được thay bằng phiên mới. Kết quả đã kiểm tra vẫn được lưu.','Bắt đầu mới',fresh);else fresh()}
+function mistakePage(){const all=studyQuestions().filter(q=>{const r=bankStore.latestRecord(state.records,q.id)?.record;return r&&!r.correct});const filtered=reviewType==='all'?all:all.filter(q=>q.type===reviewType);return shell('<div class="detail-heading"><h1>Câu sai của em</h1><p class="muted">Luyện lại để củng cố kiến thức. Câu được làm đúng hoàn toàn sẽ tự rời khỏi danh sách này.</p></div><div class="panel stack"><div class="row"><div><h2>'+all.length+' câu cần luyện lại</h2><p class="small muted">Dựa trên kết quả lần làm gần nhất.</p></div><button class="btn primary" data-action="start-mistakes" '+(!filtered.length?'disabled':'')+'>Luyện lại</button></div><div class="chips">'+[['all','Tất cả'],['mc','Nhiều lựa chọn'],['tf','Đúng – sai'],['short','Trả lời ngắn']].map(([v,t])=>'<button class="chip '+(reviewType===v?'selected':'')+'" data-action="review-filter" data-type="'+v+'">'+t+'</button>').join('')+'</div></div><div class="section review-list">'+(filtered.length?filtered.map(q=>'<div class="review-row"><div><span class="review-type">'+h(ArchV14.label(q.lesson,true))+' · '+labels[q.type]+' · '+(q.generated?q.skill:q.exam?'Đề '+q.exam:'Câu '+q.number)+'</span><p>'+h(q.stem)+'</p></div><button class="btn outline" data-action="single" data-qid="'+q.id+'">Luyện</button></div>').join(''):'<div class="empty"><h2>'+(!all.length?'Chưa có câu sai':'Không có câu sai ở dạng này')+'</h2><p class="muted">Chọn bài học hoặc thử thách nhanh để bắt đầu.</p><button class="btn primary" data-action="nav" data-view="home">Ôn luyện ngay</button></div>')+'</div>','mistakes')}
+function progressPage(){let s=stats(studyQuestions());return shell('<div class="detail-heading"><h1>Tiến độ của em</h1><p class="muted">Theo dõi kết quả học tập theo bài, đề luyện và câu luyện thêm.</p><button class="btn outline" style="margin-top:10px" data-action="nav" data-view="adaptive">Xem lộ trình cá nhân →</button></div><div class="stats-grid"><div class="stat"><span class="metric">Đã luyện</span><span class="value">'+s.attempted+'/'+s.total+'</span></div><div class="stat"><span class="metric">Đúng hoàn toàn</span><span class="value">'+s.mastered+'</span></div><div class="stat"><span class="metric">Phiên đã hoàn thành</span><span class="value">'+state.sessions+'</span></div></div><div class="section panel stack"><h2>Lịch sử câu tự sinh trước đây</h2><div class="row"><span>Đã từng luyện: '+stats(GENERATED).attempted+' câu</span><strong>Đúng hoàn toàn: '+stats(GENERATED).mastered+'</strong></div>'+'<p class="small muted">Kết quả cũ vẫn được giữ; các biến thể không tính vào tiến độ theo bài mới.</p>'+'</div><section class="section panel"><div class="section-head"><h2>Tiến độ theo bài</h2></div><div class="table-scroll"><table class="progress-table"><thead><tr><th>Bài học</th><th>Đã luyện</th><th>Đúng</th><th>Tiến độ</th></tr></thead><tbody>' +CurriculumV13.lessons.map(l=>{let st=stats(lessonPool(l.id));return '<tr><td><button class="return" data-action="lesson" data-id="'+l.id+'">'+h(ArchV14.title(l.id))+'</button></td><td>'+st.attempted+'/'+st.total+'</td><td>'+st.mastered+'</td><td>'+(st.total?meter(percent(st.attempted,st.total)):'Chờ bổ sung')+'</td></tr>'}).join('')+'</tbody></table></div></section><section class="section cards-two"><div class="feature"><h3>Chuỗi đúng hiện tại: '+state.streak+'</h3><p>Kỷ lục: '+state.best+' câu liên tiếp · '+vn(state.xp)+' XP.</p></div><div class="feature"><h3>Tiến độ trực tuyến</h3><p>Giáo viên nhận kết quả tự động khi em có mạng.</p></div></section><div class="section panel stack"><h2>Gửi kết quả cho giáo viên</h2><p class="muted">Kết quả tự đồng bộ khi có kết nối mạng. Em có thể xuất bản sao Excel để lưu riêng.</p><button class="btn primary" data-action="export-teacher">Xuất bản sao Excel</button></div>'+gameAchievements()+studentHistoryHTML(),'progress')}
+function start(qs,title,mode='practice',assignmentId='',scopeKey=''){
+ if(!studentCode){openProfile();return}
+ const pending=pendingSessions();
+ const matching=pending.find(s=>{
+  if(assignmentId)return s.assignmentId===assignmentId;
+  if(s.assignmentId||s.mode!==mode)return false;
+  if(scopeKey&&s.scopeKey)return scopeKey===s.scopeKey;
+  if(s.title!==title)return false;
+  if(scopeKey.startsWith('lesson:')){
+   const t=scopeKey.split(':')[2];return t==='quick'?s.queue.length<=10:s.queue.every(id=>byId[id]?.type===t);
+  }
+  return !scopeKey&&!s.scopeKey||!s.scopeKey&&scopeKey.startsWith('self:')&&s.queue.length===qs.length;
+ });
+ if(matching){resumeSaved(matching.id);return}
+ if(state.session?.mode==='exam'&&!state.session.finished){toast('Em đang có đề tính giờ. Hãy tiếp tục hoặc nộp đề đó trước.');resumeSaved(state.session.id);return}
+ if(!assignmentId)qs=bankStore.active(qs);
+ if(!qs.length){toast('Chưa có câu hỏi đang sử dụng để luyện.');return}
+ if(mode==='exam'&&(qs.length!==28||qs.filter(q=>q.type==='mc').length!==18||qs.filter(q=>q.type==='tf').length!==4||qs.filter(q=>q.type==='short').length!==6)){toast('Đề chưa đủ cấu trúc 18/4/6. Hãy chọn thêm bài.');return}
+ if(pending.length>=10){toast('Đã có 10 bài đang làm. Hãy tiếp tục hoặc bỏ một lượt trước.');return}
+ stashCurrent();
+ state.session={id:makeSessionId(),assignmentId,scopeKey,queue:qs.map(q=>q.id),title,mode,index:0,answers:{},graded:{},reviewFlags:{},started:Date.now(),finished:false};save();setView('quiz');
+}
 function current(){const s=state.session;return s&&byId[s.queue[s.index]]}
 function generatedChart(b){const max=Math.max(...b.series.flatMap(s=>s.values))*1.12;return '<section class="generated-chart" aria-label="'+h(b.title)+'"><h3>'+h(b.title)+'</h3><p class="muted small">'+h(b.unit)+'</p><div class="chart-legend">'+b.series.map((s,i)=>'<span><i class="legend-dot series'+i+'"></i>'+h(s.name)+'</span>').join('')+'</div><div class="chart-columns">'+b.years.map((y,j)=>'<div class="chart-group"><div class="chart-bars">'+b.series.map((s,i)=>'<div class="chart-bar-wrap"><div class="chart-bar series'+i+'" style="height:'+100*s.values[j]/max+'%"><span>'+vn(s.values[j],Number.isInteger(s.values[j])?0:1)+'</span></div></div>').join('')+'</div><strong>'+h(y)+'</strong></div>').join('')+'</div></section>'}
 function contextHTML(q){if(!q.context?.length)return '';return '<div class="context">'+q.context.map(b=>b.type==='chart'?generatedChart(b):b.type==='image'?'<img class="exam-chart" src="'+h(b.src)+'" alt="'+h(b.alt)+'">':b.type==='table'?'<div class="table-scroll" tabindex="0" aria-label="Bảng số liệu, cuộn ngang nếu cần"><table><tbody>'+b.rows.map((row,i)=>'<tr>'+row.map((c,j)=>'<'+(i===0?'th':'td')+(i===0?' scope="col"':'')+'>'+h(c).replace(/\n/g,'<br>')+'</'+(i===0?'th':'td')+'>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="'+(b.text.startsWith('(')?'source':'')+'">'+h(b.text)+'</p>').join('')+'</div>'}
@@ -1324,21 +1376,22 @@ switch(action){
  case 'public-set':{const a=ArchV14.publicSets(theoryCloud).find(x=>x.id===b.dataset.id);if(!a||a.queue.some(id=>!byId[id]||!bankStore.resolve(id,true))){toast('Đề chưa tải đủ hoặc có câu đã ẩn.');break}start(a.queue.map(id=>byId[id]),a.title,a.mode,a.id.slice(2));break}
  case 'year-scope':yearScope=b.dataset.id;render();document.getElementById('year-course')?.scrollIntoView({behavior:'instant'});break;
  case 'skill-open':currentSkill=b.dataset.id;theoryMode='recall';recallUI=null;setView('skill');break;
- case 'skill-practice':{const sk=studentSkills().find(x=>x.id===currentSkill);if(sk&&noteFor('s-'+sk.id))start(pickVariants(CurriculumV13.skillPool(bankStore,sk.id),10,q=>!!state.records[q.id]),'Kĩ năng · '+sk.title,'practice');break}
+ case 'skill-practice':{const sk=studentSkills().find(x=>x.id===currentSkill);if(sk&&noteFor('s-'+sk.id))start(pickVariants(CurriculumV13.skillPool(studyStore,sk.id),10,q=>!!state.records[q.id]),'Kĩ năng · '+sk.title,'practice');break}
  case 'lesson':lessonId=Number(b.dataset.id);lessonStage='theory';theoryMode='recall';recallUI=null;setView('lesson');break;
  case 'theory-done':if(noteFor('b'+lessonId)&&lessonPool(lessonId).length){lessonStage='practice';setView('lesson')}break;
  case 'theory-back':lessonStage='theory';setView('lesson');break;
- case 'start-lesson':{if(lessonStage!=='practice')break;const l=CurriculumV13.byId[lessonId],qs=lessonPool(l.id),mode=b.dataset.mode;start(mode==='quick'?pickVariants(qs,10,q=>!!state.records[q.id]):qs.filter(q=>q.type===mode),ArchV14.title(l.id));break}
+ case 'start-lesson':{if(lessonStage!=='practice')break;const l=CurriculumV13.byId[lessonId],qs=lessonPool(l.id),mode=b.dataset.mode,pool=mode==='quick'?qs:qs.filter(q=>q.type===mode),batch=lessonBatchSize(mode);start(pickVariants(pool,batch,q=>!!bankStore.latestRecord(state.records,q.id)),ArchV14.title(l.id),'practice','','lesson:'+l.id+':'+mode);break}
  case 'lesson-generated':start(generatedPractice(lessonId,'all',10),'Câu mới · Bài '+lessonId);break;
  case 'lesson-quick':start(shuffle(bankStore.active(byLesson[lessonId].questions).filter(q=>q.type==='mc')).slice(0,10),'Thử thách Bài '+lessonId,'challenge');break;
  case 'quick':start(shuffle(bankStore.active(bank).filter(q=>q.type==='mc')).slice(0,10),'Thử thách 10 câu','challenge');break;
  case 'all-short':start(shuffle(bankStore.active(bank).filter(q=>q.type==='short')).slice(0,10),'Rèn kĩ năng tính toán');break;
  case 'start-exam':start([...shuffle(bankStore.active(bank).filter(q=>q.type==='mc')).slice(0,18),...shuffle(bankStore.active(bank).filter(q=>q.type==='tf')).slice(0,4),...shuffle(bankStore.active(bank).filter(q=>q.type==='short')).slice(0,6)],'Đề luyện tổng hợp','exam');break;
- case 'resume':setView('quiz');break;
+ case 'resume':resumeSaved(b.dataset.id||state.session?.id);break;
+ case 'discard-draft':discardSaved(b.dataset.id);break;
  case 'review-filter':reviewType=b.dataset.type;render();break;
- case 'start-mistakes':start(bankStore.activeQuestions().filter(q=>{const r=bankStore.latestRecord(state.records,q.id)?.record;return r&&!r.correct&&(reviewType==='all'||q.type===reviewType)}),'Ôn lại câu sai');break;
+ case 'start-mistakes':start(studyQuestions().filter(q=>{const r=bankStore.latestRecord(state.records,q.id)?.record;return r&&!r.correct&&(reviewType==='all'||q.type===reviewType)}),'Ôn lại câu sai');break;
  case 'single':start([byId[b.dataset.qid]],'Luyện lại câu sai · Bài '+byId[b.dataset.qid].lesson);break;
- case 'exit-quiz':save();setView('home');toast('Phiên làm bài đã được lưu trên thiết bị.');break;
+ case 'exit-quiz':save();setView('home');toast('Quay lại mục Bài đang làm để tiếp tục.');break;
  case 'choose':if(!s.graded[q.id]&&!s.finished){s.answers[q.id]=Number(b.dataset.index);save();playGeoSound('tick');render()}break;
  case 'tf':if(!s.graded[q.id]&&!s.finished){let a=Array.isArray(s.answers[q.id])?s.answers[q.id]:[null,null,null,null];a[Number(b.dataset.index)]=b.dataset.value==='true';s.answers[q.id]=a;save();playGeoSound('tick');render()}break;
  case 'check':check();break;
@@ -1354,7 +1407,7 @@ switch(action){
 root.addEventListener('click',e=>{if(e.target.id==='study-menu')e.target.close();else if(e.target.closest('#study-menu [data-action="export-teacher"]'))document.getElementById('study-menu')?.close()});
 window.matchMedia('(max-width:1100px)').addEventListener('change',e=>{if(!e.matches)document.getElementById('study-menu')?.close()});
 root.addEventListener('change',e=>{if(e.target.closest('#self-practice-form'))selfUpdate()});
-root.addEventListener('submit',e=>{if(e.target.id==='duel-form'){e.preventDefault();void inviteDuel();return}if(e.target.id!=='self-practice-form')return;e.preventDefault();if(!studentReady)return;try{const {ids,type,count,unseen}=selfInputs(),qs=selfBuild(ids,type,count,unseen);start(qs,type==='exam'?'Đề tự luyện · 45 phút':'Đề tự luyện · '+qs.length+' câu',type==='exam'?'exam':'practice')}catch(err){toast(err.message)}});
+root.addEventListener('submit',e=>{if(e.target.id==='duel-form'){e.preventDefault();void inviteDuel();return}if(e.target.id!=='self-practice-form')return;e.preventDefault();if(!studentReady)return;try{const {ids,type,count,unseen}=selfInputs(),qs=selfBuild(ids,type,count,unseen);start(qs,type==='exam'?'Đề tự luyện · 45 phút':'Đề tự luyện · '+qs.length+' câu',type==='exam'?'exam':'practice','','self:'+ids.slice().sort((a,b)=>a-b).join(',')+':'+type+':'+count+':'+unseen)}catch(err){toast(err.message)}});
 root.addEventListener('input',e=>{if(e.target.id==='short-answer'){let s=state.session,q=current();if(s&&q&&!s.finished&&!s.graded[q.id]){s.answers[q.id]=e.target.value;save();root.querySelectorAll('[data-action="check"]').forEach(btn=>btn.disabled=!isAnswered(q,e.target.value));updateQuizProgress()}}});
 root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='short-answer'&&state.session?.mode!=='exam'&&!state.session?.finished){e.preventDefault();check()}});
 
@@ -1400,6 +1453,8 @@ function storageOnly(){
   if(!studentCode||!cloudSid)return;
   try{localStorage.setItem(storeKey(),JSON.stringify(state))}catch{if(!window._storageWarning){window._storageWarning=true;toast("Thiết bị không lưu được bản sao. Hãy xuất kết quả Excel.");}}
 }
+window.addEventListener('pagehide',storageOnly);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')storageOnly()});
 function cloudLocalChanged(){
   if(!studentReady)return;
   const work=Object.entries(state.records).some(([id,r])=>r.last>(recordSeen[id]||0))||state.history.some(s=>!sessionSeen.has(s.id));
@@ -1440,7 +1495,7 @@ async function flushStudent(){
       storageOnly();
       if(Object.entries(state.records).some(([id,r])=>r.last>(recordSeen[id]||0))||state.history.some(s=>!sessionSeen.has(s.id)))syncAgain=true;
     }
-    if(studentReady&&studentCode===code)studentStatus("✓ Đã lưu trực tuyến");
+    if(studentReady&&studentCode===code)studentStatus("✓ Đã đồng bộ kết quả");
   }catch(e){
     if(sid===cloudSid&&studentReady){syncAgain=true;studentStatus("Chưa đồng bộ · sẽ thử lại",'error')}
   }finally{studentSyncing=false}
@@ -1458,7 +1513,7 @@ function studentAssignmentsHTML(){
   const arr=Object.values(cloudAssignments).sort((a,b)=>(b.created||0)-(a.created||0)),metrics=studentTimeline();
   const content=arr.length?arr.map(a=>{
     const attempts=AdaptiveV12.assignmentAttempts(metrics,a),done=!!attempts;
-    return '<div class="panel online-assignment"><div><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?'45 phút':'Luyện tập')+' · '+(done?'Đã nộp '+attempts.attempts+' lần · '+progressValue(attempts.last)+(attempts.delta!==null?' · '+progressDelta(attempts):''):'Chưa nộp')+'</p></div><button class="btn '+(done?'outline':'primary')+'" data-action="cloud-assignment" data-id="'+h(a.id)+'">'+(done?'Làm lại':'Bắt đầu')+'</button></div>';
+    const inProgress=pendingSessions().some(s=>s.assignmentId===a.id);return '<div class="panel online-assignment"><div><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?'45 phút':'Luyện tập')+' · '+(done?'Đã nộp '+attempts.attempts+' lần · '+progressValue(attempts.last)+(attempts.delta!==null?' · '+progressDelta(attempts):''):'Chưa nộp')+'</p></div><button class="btn '+(done?'outline':'primary')+'" data-action="cloud-assignment" data-id="'+h(a.id)+'">'+(inProgress?'Tiếp tục':done?'Làm lại':'Bắt đầu')+'</button></div>';
   }).join(''):'<div class="panel"><p class="muted">Hiện chưa có đề được giao cho lớp của em.</p></div>';
   return '<section class="section"><div class="section-head"><h2>Đề giáo viên giao</h2><span class="small muted">'+arr.length+' đề</span></div><div class="online-assignments">'+content+'</div></section>';
 }
@@ -1483,7 +1538,7 @@ for(const [c,ingest] of [[C.qRevisions,x=>bankStore.ingestRevisions(x)],[C.qCata
 
 function startOnlineAssignment(id){
   const a=cloudAssignments[id];if(!a){toast("Đề không còn được giao.");return}
-  if(state.session&&!state.session.finished&&state.session.assignmentId===id){setView('quiz');return}
+  if(pendingSessions().some(s=>s.assignmentId===id)){resumeSaved(pendingSessions().find(s=>s.assignmentId===id).id);return}
   start(a.queue.map(id=>byId[id]),a.title,a.mode,a.id);
 }
 function showActivationError(msg){
@@ -1521,6 +1576,7 @@ async function loadStudentCloud(hash,grant){
   studentMergeRecords(rr);
   let hs=[];sessions.forEach(d=>{const x=d.data().session;if(x?.id){hs.push(x);sessionSeen.add(x.id)}});
   studentMergeHistory(hs);
+  const doneIds=new Set(state.history.map(x=>x.id));state.pausedSessions=(state.pausedSessions||[]).filter(x=>!doneIds.has(x.id));if(state.session&&!state.session.finished&&doneIds.has(state.session.id))state.session=null;
   state.xp=Math.max(state.xp,Object.values(state.records).filter(r=>r.correct).length*10);
   try{localStorage.setItem(PROFILE_KEY,studentCode)}catch{}
   studentReady=true;storageOnly();profileInput.value=studentCode;
