@@ -32,6 +32,18 @@ function register(pub){
  C.lessons.sort((a,b)=>a.grade-b.grade||(a.kind==="lesson"?0:1)-(b.kind==="lesson"?0:1)||a.kind.localeCompare(b.kind)||String(a.number).localeCompare(String(b.number),"vi",{numeric:true})||a.id-b.id);
 }
 function primary(id){const l=C.byId[Number(id)];return l?.canonicalId?C.byId[l.canonicalId]:l}
+// V17: grade is assigned by the roster, never by selected question filters.
+function rosterGrade(value){
+ const raw=String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase().replace(/[^A-Z0-9_]/g,'');
+ const name=raw.replace(/^LOP/,'');
+ const m=name.match(/^L?(10|11|12)(?=[A-Z_]|$)/);
+ return m?Number(m[1]):12; // existing A9/12A9 keys are legacy grade 12
+}
+function regularLesson(l,g){return !!(l&&l.grade===Number(g)&&l.kind==='lesson'&&!l.practice)}
+function regularQuestions(qs,g,root=id=>id){
+ const seen=new Set();return qs.filter(q=>{const l=primary(q.lesson),id=root(q.id);if(!regularLesson(l,g)||seen.has(id))return false;seen.add(id);return true});
+}
+function questionGrade(q){const l=primary(q?.lesson);return l?.grade??([10,11,12].includes(Number(q?.grade))?Number(q.grade):q&&Number(q.lesson)>=0&&Number(q.lesson)<1000?12:null)}
 function findLesson(grade,number){return C.lessons.find(l=>l.kind==="lesson"&&l.grade===Number(grade)&&lessonNumber(l.number)===lessonNumber(number))}
 function idsFor(id,withLinks=true){const l=primary(id);if(!l)return [Number(id)];const all=new Set([l.id,...(l.aliases||[])]);if(withLinks)for(const link of l.links||[]){const next=primary(link);if(next&&["lesson","special"].includes(next.kind)&&!next.practice)for(const n of idsFor(next.id,false))all.add(n)}return [...all]}
 function related(id){
@@ -70,6 +82,6 @@ async function imageFile(file,max=105000){
  throw Error("Ảnh quá lớn để lưu rõ trên hệ thống. Hãy nén/tách ảnh hoặc dùng đường dẫn HTTPS.");
 }
 function publicSets(pub){return Object.entries(pub||{}).filter(([k,n])=>k.startsWith("e-")&&n?.kind==="set"&&n.active!==false&&Array.isArray(n.queue)&&Object.hasOwn(categories,n.category)).map(([id,n])=>({...n,id})).sort((a,b)=>(b.updated||0)-(a.updated||0))}
-g.ArchV14={gradeNames,categories,groups,topic,register,label,title,newId,hasNote,safeLink,youtube,safeImage,imageFile,publicSets,lessonNumber,primary,findLesson,idsFor,related,resolveLesson};
+g.ArchV14={rosterGrade,regularLesson,regularQuestions,questionGrade,gradeNames,categories,groups,topic,register,label,title,newId,hasNote,safeLink,youtube,safeImage,imageFile,publicSets,lessonNumber,primary,findLesson,idsFor,related,resolveLesson};
 register({});
 })(window);
