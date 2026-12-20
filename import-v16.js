@@ -25,17 +25,20 @@ function spreadsheet(rows,l,source){
   if(get('context'))context.push({type:'text',text:get('context')});
   if(get('table'))context.push({type:'table',rows:get('table').split(/\r?\n/).filter(trim).map(s=>s.split(s.includes('\t')?'\t':'|').map(trim))});
   if(get('image'))context.push({type:'image',src:get('image'),alt:'Hình minh hoạ theo tệp'});
-  let dest=l, b=get('lesson'),gr=get('grade');if(b){const list=g.CurriculumV13.lessons.filter(x=>(!gr||x.grade===Number(gr))&&(String(x.id)===b||String(x.number)===b||fold(x.title)===fold(get('title'))));if(list.length===1)dest=list[0];else if(String(l.id)!==b&&String(l.number)!==b)issues.push('Không xác định được bài trong cột Bài: '+b+'. Chọn bài đích và xác nhận.')}
+  let dest=l, b=get('lesson'),gr=get('grade');try{dest=g.ArchV14.resolveLesson(b,gr,get('title'),l)}catch(e){issues.push(e.message+' Chọn bài đích và xác nhận.')}
+  if(dest.practice==='report')issues.push('Bài thực hành viết báo cáo: chỉ cập nhật học liệu, không nhập câu trắc nghiệm.');
   let q={type,stem:get('stem'),opts,key:get('key'),guide:get('guide'),unit:get('unit'),context,difficulty:get('difficulty')||'Chưa phân loại',source:get('source')||source,takeaway:get('takeaway'),pitfall:get('pitfall'),explanations:['r0','r1','r2','r3'].map(get)};
   let r=rawRow(q,dest,source,i+1);r.issues=issues;out.push(r)
  }return out;
 }
 function jsonRows(data,l,source){
  const a=Array.isArray(data)?data:data?.questions;if(!Array.isArray(a))throw Error('JSON cần mảng questions hoặc mảng câu hỏi.');
- return a.map((q,i)=>{if(!q||typeof q!=='object')throw Error('Câu '+(i+1)+' không hợp lệ.');let dest=q.lesson!=null?g.CurriculumV13.byId[Number(q.lesson)]:null;
- if(q.lesson==null&&!Array.isArray(data)&&(data.grade!=null||data.number!=null)){const matches=g.CurriculumV13.lessons.filter(x=>x.kind==='lesson'&&x.grade===Number(data.grade)&&String(x.number)===String(data.number));if(matches.length===1)dest=matches[0];else{const r=rawRow({...q,lesson:l.id},l,source,i+1);r.issues.push('Không xác định được khối/bài của gói JSON. Kiểm tra bài đích.');return r}}
- if(q.lesson!=null&&!dest&&Number(q.lesson)!==0){let r=rawRow({...q,lesson:l.id},l,source,i+1);r.issues.push('Bài trong JSON chưa tồn tại: '+q.lesson);return r}
- return rawRow({...q,lesson:undefined},dest||l,source,i+1)});
+ return a.map((q,i)=>{if(!q||typeof q!=='object')throw Error('Câu '+(i+1)+' không hợp lệ.');
+ let dest=l,issues=[],meta=Array.isArray(data)?{}:data,grade=q.grade??meta.grade,number=q.lesson??q.number??meta.lesson??meta.number;
+ try{dest=g.ArchV14.resolveLesson(number,grade,q.lessonTitle??meta.lessonTitle,l)}catch(e){issues.push(e.message+' Kiểm tra bài đích.')}
+ if(dest.practice==='report')issues.push('Bài thực hành viết báo cáo: chỉ cập nhật học liệu, không nhập câu trắc nghiệm.');
+ const r=rawRow({...q,lesson:undefined},dest,source,i+1);r.issues=issues;return r;
+ });
 }
 // Recognise explicit compact answer lists only if each number maps to a unique MC question.
 function textRows(text,l,source){

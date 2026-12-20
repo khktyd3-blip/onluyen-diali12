@@ -24,7 +24,7 @@ function validate(input){const q=cp(input);q.type=typeOf(q.type);if(!TYPE[q.type
  const lesson=global.CurriculumV13?.byId[q.lesson];
  if(q.lesson!==0&&!lesson)throw Error("Chọn bài/chuyên đề đã công bố.");
  if(lesson){q.grade=lesson.grade||12;q.lessonTitle=lesson.title;q.term=lesson.term||1}else{q.grade=[10,11,12].includes(Number(q.grade))?Number(q.grade):12}
- q.lessonTitle=requireText(q.lessonTitle||("Bài "+q.lesson),120,"Tên bài/chủ đề");
+ q.lessonTitle=requireText(q.lessonTitle||("Bài "+q.lesson),240,"Tên bài/chủ đề");
  q.stem=requireText(q.stem,9000,"Câu hỏi");
  if(q.skillTag){q.skillTag=requireText(q.skillTag,90,"Mã kĩ năng");if(!/^[a-z0-9-]+$/.test(q.skillTag))throw Error("Mã kĩ năng không hợp lệ.")}else delete q.skillTag;
  q.difficulty=txt(q.difficulty)||"Chưa phân loại";
@@ -90,13 +90,13 @@ function fromFields(f){
 const headers=["Bài","Tên bài/chủ đề","Học kì","Dạng","Mức độ","Câu hỏi","Ngữ liệu","A/a","B/b","C/c","D/d","Đáp án","Hướng dẫn giải","Đơn vị","Bảng số liệu","URL ảnh","Nguồn","Mã kĩ năng","Khối","Giải thích A/a","Giải thích B/b","Giải thích C/c","Giải thích D/d","Kiến thức cần nhớ","Lỗi dễ mắc"];
 function headerNorm(x){return normal(x).normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d").replace(/[^a-z0-9]/g,"")}
 function resolveImportLesson(value,grade,title){
- const ls=global.CurriculumV13?.lessons||[],n=Number(value),g=Number(grade||12);
- if(![10,11,12].includes(g))throw Error("Khối phải là 10, 11 hoặc 12.");
- if(!String(grade||"").trim()&&n>=1000&&ls.some(l=>l.id===n))return n;
- const exact=ls.find(l=>l.id===n&&(l.grade||12)===g);if(exact)return exact.id;
- const matches=ls.filter(l=>(l.grade||12)===g&&(String(l.number)===String(value).trim()||normal(l.title)===normal(title)));
- if(matches.length===1)return matches[0].id;
- if(n===0)return 0;throw Error("Không xác định được bài/chuyên đề đã công bố cho khối "+g+".");
+ if(global.ArchV14?.resolveLesson){
+  // Không suy đoán lớp 12 từ số bài ngắn; phải có khối hoặc mã bài đầy đủ.
+  const l=global.ArchV14.resolveLesson(value,grade,title,null);
+  if(l.practice==="report")throw Error("Bài thực hành viết báo cáo chỉ cập nhật học liệu, không nhập câu trắc nghiệm.");
+  return l.id;
+ }
+ throw Error("Chưa tải khung chương trình.");
 }
 function importRows(rows){if(!Array.isArray(rows)||!rows.length)throw Error("Tệp rỗng.");let idx=rows.findIndex((r,i)=>i<30&&r.map(headerNorm).includes("cauhoi")&&r.map(headerNorm).includes("dapan")&&r.map(headerNorm).includes("dang"));if(idx<0)throw Error("Không tìm thấy các cột Câu hỏi, Dạng, Đáp án. Dùng file Excel mẫu.");let heads=rows[idx].map(headerNorm);let data=[],errors=[];
  for(let i=idx+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>txt(x)))continue;const get=n=>r[heads.indexOf(headerNorm(n))]??"";try{data.push({row:i+1,question:fromFields({lesson:resolveImportLesson(get("Bài"),get("Khối"),get("Tên bài/chủ đề")),lessonTitle:get("Tên bài/chủ đề"),term:get("Học kì")||1,type:get("Dạng"),difficulty:get("Mức độ"),stem:get("Câu hỏi"),contextText:get("Ngữ liệu"),opts:["A/a","B/b","C/c","D/d"].map(get),key:get("Đáp án"),guide:get("Hướng dẫn giải"),explanations:["A/a","B/b","C/c","D/d"].map(l=>get("Giải thích "+l)),takeaway:get("Kiến thức cần nhớ"),pitfall:get("Lỗi dễ mắc"),unit:get("Đơn vị"),table:get("Bảng số liệu"),image:get("URL ảnh"),source:get("Nguồn"),skillTag:get("Mã kĩ năng")})})}catch(e){errors.push({row:i+1,message:e.message})}}
