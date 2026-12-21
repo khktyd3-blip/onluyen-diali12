@@ -745,9 +745,9 @@ dialog.quiz-mobile-map:not([open]){display:none}
 </style>
 <style id="v187-curriculum">
 .practice-row187 .lesson-no186{background:#f1f0ec;color:#716b5f}.practice-row187{background:#fbfbfa}.special-no187{flex-basis:46px;background:#e9e9f9;color:#5148a5}.lesson-group186>summary span{line-height:1.35}.lesson-row186 .lesson-name186{overflow-wrap:anywhere}
-</style></head>
+</style><style>.sync-badge{pointer-events:auto;cursor:pointer}.sync-badge:focus-visible{outline:3px solid #2b8b7e;outline-offset:2px}.sync188-dialog{border:1px solid #d4e0dc;border-radius:18px;padding:20px;width:min(420px,92vw);color:#1e3b36;background:#fff;max-height:85vh;overflow:auto;box-shadow:0 18px 80px #052f3850}.sync188-dialog::backdrop{background:#143e4999}.sync188-dialog h2{margin:0 0 16px}.sync188-dialog p{margin:9px 0;font-size:.9rem}.sync188-actions{display:flex;gap:8px;margin:16px 0 10px}.sync188-actions>*{flex:1}.sync188-dialog>button{width:100%}.sync188-dialog .sync188-error{color:#a03727;background:#fff1e9;border-radius:8px;padding:10px}</style></head>
 <body>
-<div id="root"></div><div id="student-sync" hidden class="sync-badge" role="status"></div>
+<dialog id="sync188-dialog" class="sync188-dialog"><h2>Đồng bộ kết quả</h2><div id="sync188-info" aria-live="polite"></div><div class="sync188-actions"><button type="button" class="btn outline" id="sync188-close">Đóng</button><button type="button" class="btn primary" id="sync188-now">Đồng bộ ngay</button></div><button type="button" class="btn outline" id="sync188-export">Xuất Excel dự phòng</button></dialog><div id="root"></div><button type="button" id="student-sync" hidden class="sync-badge" aria-label="Xem trạng thái đồng bộ"></button>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Xác nhận</h2><p id="confirm-copy"></p><div class="dialog-actions"><button value="cancel" class="btn outline">Quay lại</button><button value="ok" class="btn primary" id="confirm-ok">Đồng ý</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="profile-dialog"><form id="profile-form" class="profile-form"><h2>Nhập mã học sinh</h2><p>Em cần nhập mã do giáo viên cấp để bắt đầu luyện tập. Ví dụ: 01A9.</p><label for="profile-code"><strong>Mã của em</strong></label><input id="profile-code" type="text" autocomplete="off" maxlength="30" placeholder="Ví dụ: 01A9" required><div class="profile-note">Chỉ dùng mã học sinh do giáo viên cấp cho em. Kết quả được tự động gửi khi có mạng.</div><p id="profile-error" role="alert" style="color:#b6433f"></p><div class="dialog-actions"><button type="submit" id="profile-submit" class="btn primary">Vào luyện tập →</button></div></form></dialog>
@@ -1845,7 +1845,7 @@ async function activity187Flush(){
   for(const id of new Set([...activity187Seen.keys(),...activity187Tracked(sid)])){
    if(!ids.has(id)&&(!state.history.some(s=>s.id===id)||sessionSeen.has(id)))await activity187Remove(id,sid,conn);
   }
- }catch(e){if(epoch===activity187Epoch){activity187ErrorUntil=Date.now()+60000;console.warn('V18.7 activity sync:',e?.code||e?.message||'offline')}}
+ }catch(e){if(epoch===activity187Epoch){activity187ErrorUntil=Date.now()+60000;console.warn('V18.7 activity sync:',e?.code||e?.message||'offline');sync188UpdateDialog()}}
  finally{if(epoch===activity187Epoch){activity187Busy=false;if(activity187Again){activity187Again=false;activity187Schedule()}}}
 }
 document.addEventListener('visibilitychange',()=>{if(studentReady)activity187Schedule(true)});
@@ -1853,57 +1853,114 @@ window.addEventListener('pagehide',()=>{activity187Closing=true;if(studentReady)
 window.addEventListener('pageshow',()=>{activity187Closing=false;if(studentReady)activity187Schedule(true)});
 setInterval(()=>{if(studentReady&&(view==='quiz'||pendingSessions().length||activity187Seen.size||activity187Tracked().length))activity187Schedule()},60000);
 
+// V18.8: preserve every local/remote record; distinguish sendable, unresolved and failed.
+let sync188Error=null,sync188Stage='',sync188RetryAt=0,sync188Last=0,sync188SessionErrors={};
+function sync188Pending(){
+ const pending=Object.entries(state.records||{}).filter(([id,r])=>r&&Number(r.last)>(recordSeen[id]||0));
+ const ready=pending.filter(([id,r])=>byId[id]&&r.answer!==undefined&&Number.isFinite(r.last));
+ const notReady=pending.length-ready.length;
+ const sessions=(state.history||[]).filter(s=>!sessionSeen.has(s.id));
+ return {ready,notReady,sessions};
+}
+function sync188LastLoad(){try{return Number(localStorage.getItem('dia12-sync188-last:'+cloudSid))||0}catch{return 0}}
+function sync188Mark(){sync188Last=Date.now();try{localStorage.setItem('dia12-sync188-last:'+cloudSid,String(sync188Last))}catch{}}
+function sync188Reason(e){
+ const c=String(e?.code||'').replace(/^firestore\//,''),m=String(e?.message||'');
+ if(navigator.onLine===false||['unavailable','deadline-exceeded','cancelled','network-request-failed'].includes(c))return 'Kết nối mạng hoặc Firebase gián đoạn.';
+ if(c==='permission-denied'||c==='unauthenticated')return 'Firebase từ chối quyền lưu. Báo giáo viên kiểm tra Rules và mã học sinh.';
+ if(c==='resource-exhausted')return 'Firebase báo vượt hạn mức hoặc quá tải. Hãy báo giáo viên.';
+ if(c==='invalid-argument'||c==='failed-precondition'||c==='out-of-range')return 'Bản ghi chưa đáp ứng điều kiện lưu (có thể quá lớn hoặc không hợp lệ).';
+ return 'Chưa gửi được dữ liệu. Hãy thử lại hoặc báo giáo viên.';
+}
+function sync188UpdateDialog(){
+ const el=E('sync188-info');if(!el||!E('sync188-dialog')?.open)return;const p=sync188Pending(),err=sync188Error,at=sync188Last||sync188LastLoad();
+ el.innerHTML='<p><b>Kết quả câu hỏi đang chờ:</b> '+p.ready.length+'</p><p><b>Lượt đã nộp đang chờ:</b> '+p.sessions.length+'</p>'+
+ (p.notReady?'<p class="sync188-error">'+p.notReady+' bản ghi cũ chưa đối chiếu được câu hỏi. Hệ thống giữ nguyên, không xoá. Báo giáo viên kiểm tra ngân hàng.</p>':'')+
+ '<p><b>Lần gửi thành công được ghi nhận:</b> '+(at?new Date(at).toLocaleString('vi-VN'):'Chưa ghi nhận trên bản này')+'</p>'+
+ (err?'<p class="sync188-error"><b>'+h(sync188Reason(err))+'</b><br>Phần: '+h(sync188Stage)+' · Mã lỗi: '+h(err.code||'unknown')+'</p>':'')+
+ (Date.now()<activity187ErrorUntil?'<p class="sync188-error">Tóm tắt bài đang làm chưa gửi được. Kết quả đã chấm được đồng bộ riêng.</p>':'')+
+ '<p class="small muted">Bài đang làm được lưu trên thiết bị; không xóa dữ liệu trình duyệt. Giữ trang mở và bật mạng để thử lại.</p>';
+ E('sync188-now').disabled=studentSyncing||!studentReady;
+}
+function sync188Badge(){
+ const p=sync188Pending(),n=p.ready.length+p.sessions.length;
+ if(sync188Error)studentStatus('Chưa đồng bộ · '+n+' chờ','error');
+ else if(n)studentStatus('Đang chờ đồng bộ · '+n,'pending');
+ else if(p.notReady)studentStatus('Còn bản ghi cần đối chiếu','error');
+ else if(sync188Last)studentStatus('✓ Đã đồng bộ kết quả');
+ else studentStatus('✓ Đã kết nối Firebase');
+ sync188UpdateDialog();
+}
 function cloudLocalChanged(){
-  if(!studentReady)return;
-  activity187Schedule();
-  const work=Object.entries(state.records).some(([id,r])=>r.last>(recordSeen[id]||0))||state.history.some(s=>!sessionSeen.has(s.id));
-  if(!work)return;
-  syncAgain=true;studentStatus("Đang chờ đồng bộ…",'pending');
-  if(syncTimer)clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{syncTimer=null;void flushStudent()},250);
+ if(!studentReady)return;
+ activity187Schedule();
+ const p=sync188Pending();
+ if(!p.ready.length&&!p.sessions.length){if(p.notReady)sync188Badge();return}
+ syncAgain=true;sync188Badge();
+ if(syncTimer)clearTimeout(syncTimer);
+ syncTimer=setTimeout(()=>{syncTimer=null;void flushStudent()},250);
 }
-async function flushStudent(){
-  if(!studentReady||!sc||studentSyncing)return;
-  const sid=cloudSid,code=studentCode,connection=sc;
-  studentSyncing=true;
-  try{
-    while(studentReady&&sid===cloudSid&&syncAgain){
-      syncAgain=false;
-      const changes=Object.fromEntries(Object.entries(state.records).filter(([id,r])=>byId[id]&&r.answer!==undefined&&r.last>(recordSeen[id]||0)).map(([id,r])=>[id,bareRecord(r)]));
-      const newSessions=state.history.filter(s=>!sessionSeen.has(s.id));
-      if(Object.keys(changes).length){
-        const ref=connection.doc(sm.C.progress,sid);
-        const result=await connection.F.runTransaction(connection.firestore,async tx=>{
-          const d=await tx.get(ref),remote=d.exists()?d.data():{records:{},received:0};
-          const records={...(remote.records||{})};
-          for(const [id,r] of Object.entries(changes))if(!records[id]||Number(records[id].last)<r.last)records[id]=r;
-          tx.set(ref,{studentId:sid,records,received:Math.max(Number(remote.received)||0,Date.now())});
-          return records;
-        });
-        if(sid!==cloudSid||!studentReady)return;
-        for(const [id,r] of Object.entries(result))recordSeen[id]=Number(r.last)||0;
-        studentMergeRecords(result);
-      }
-      for(const s of newSessions){
-        if(sid!==cloudSid||!studentReady)return;
-        const data=JSON.parse(JSON.stringify(s));
-        await connection.F.setDoc(connection.doc(sm.C.sessions,sid+"_"+s.id),{studentId:sid,session:data});
-        sessionSeen.add(s.id);if(activity187Seen.has(s.id)||activity187Tracked(sid).includes(s.id)||state.session?.id===s.id)void activity187Remove(s.id,sid,connection);
-      }
-      if(sid!==cloudSid||!studentReady)return;
-      storageOnly();
-      if(Object.entries(state.records).some(([id,r])=>r.last>(recordSeen[id]||0))||state.history.some(s=>!sessionSeen.has(s.id)))syncAgain=true;
-    }
-    if(studentReady&&studentCode===code)studentStatus("✓ Đã đồng bộ kết quả");
-  }catch(e){
-    if(sid===cloudSid&&studentReady){syncAgain=true;studentStatus("Chưa đồng bộ · sẽ thử lại",'error')}
-  }finally{studentSyncing=false}
+async function flushStudent(force=false){
+ if(!studentReady||!sc||studentSyncing||!force&&Date.now()<sync188RetryAt)return;
+ const sid=cloudSid,code=studentCode,connection=sc;
+ studentSyncing=true;sync188UpdateDialog();
+ let failed=null,failedStage='';
+ try{
+   const p=sync188Pending();
+   syncAgain=false;storageOnly();
+   if(p.ready.length){
+     sync188Stage='Tiến độ từng câu';
+     try{
+       const changes=Object.fromEntries(p.ready.map(([id,r])=>[id,bareRecord(r)])),ref=connection.doc(sm.C.progress,sid);
+       const result=await connection.F.runTransaction(connection.firestore,async tx=>{
+         const d=await tx.get(ref),remote=d.exists()?d.data():{records:{},received:0};
+         const records={...(remote.records||{})};
+         for(const [id,r] of Object.entries(changes))if(!records[id]||Number(records[id].last)<r.last)records[id]=r;
+         tx.set(ref,{studentId:sid,records,received:Math.max(Number(remote.received)||0,Date.now())});
+         return records;
+       });
+       if(sid!==cloudSid||!studentReady)return;
+       for(const [id,r] of Object.entries(result))recordSeen[id]=Number(r.last)||0;
+       studentMergeRecords(result);sync188Mark();
+     }catch(e){failed=e;failedStage=sync188Stage}
+   }
+   // One bad submitted session must not prevent other submitted histories from syncing.
+   for(const s of [...p.sessions].sort((a,b)=>Number(!!sync188SessionErrors[a.id])-Number(!!sync188SessionErrors[b.id])).slice(0,20)){
+     if(sid!==cloudSid||!studentReady)return;
+     sync188Stage='Lịch sử lượt đã nộp';
+     try{
+       const data=JSON.parse(JSON.stringify(s));
+       await connection.F.setDoc(connection.doc(sm.C.sessions,sid+'_'+s.id),{studentId:sid,session:data});
+       if(sid!==cloudSid||!studentReady)return;
+       sessionSeen.add(s.id);delete sync188SessionErrors[s.id];sync188Mark();
+       if(activity187Seen.has(s.id)||activity187Tracked(sid).includes(s.id)||state.session?.id===s.id)void activity187Remove(s.id,sid,connection);
+     }catch(e){failed=failed||e;failedStage=failedStage||sync188Stage;sync188SessionErrors[s.id]=String(e?.code||'unknown');
+       // Do not repeatedly enqueue many writes on a failed network/permission.
+       if(['unavailable','resource-exhausted','unauthenticated','deadline-exceeded'].includes(String(e?.code||'')))break;
+     }
+   }
+   if(sid!==cloudSid||!studentReady)return;
+   storageOnly();const after=sync188Pending();
+   syncAgain=after.ready.length>0||after.sessions.length>0;
+   sync188Error=failed;sync188Stage=failedStage;sync188RetryAt=failed?Date.now()+(['permission-denied','resource-exhausted','invalid-argument','failed-precondition'].includes(String(failed.code||''))?60000:12000):0;
+   if(failed)console.warn('Sync V18.8:',failedStage,failed.code||failed.message||'unknown');
+ }catch(e){
+   if(sid===cloudSid&&studentReady){syncAgain=true;sync188Error=e;sync188RetryAt=Date.now()+12000;console.warn('Sync V18.8:',e.code||e.message||'unknown')}
+ }finally{
+   studentSyncing=false;
+   if(sid===cloudSid&&studentReady&&studentCode===code)sync188Badge();
+ }
 }
+E('student-sync').addEventListener('click',()=>{if(!E('sync188-dialog').open)E('sync188-dialog').showModal();sync188UpdateDialog()});
+E('sync188-close').addEventListener('click',()=>E('sync188-dialog').close());
+E('sync188-now').addEventListener('click',()=>{sync188RetryAt=0;activity187ErrorUntil=0;activity187Schedule(true);void flushStudent(true)});
+E('sync188-export').addEventListener('click',exportTeacher);
 function clearStudentWatches(){
   for(const off of studentOff)off();studentOff=[];
   if(assignmentOff)assignmentOff();assignmentOff=null;
 }
 function resetStudentView(){
+  sync188Error=null;sync188Stage="";sync188RetryAt=0;sync188Last=0;sync188SessionErrors={};if(E("sync188-dialog")?.open)E("sync188-dialog").close();
   f184Reset();
   activity187Reset();
   if(studentCode&&cloudSid)storageOnly();
@@ -1934,7 +1991,7 @@ function startSupplement(id){const g=extraGroups().find(x=>x.id===id);if(g)start
 function watchStudentBank(){const C=sm.C;
  studentOff.push(sc.F.onSnapshot(sc.col(C.theory),snap=>{if(!studentReady)return;const next={};snap.forEach(doc=>{const v=doc.data();if(v&&typeof v==='object')next[doc.id]=v});theoryCloud=next;ArchV14.register(next);if(['home','lesson','skills','skill','exam','graduation','hsg','adaptive','progress'].includes(view))render()},()=>studentStatus("Chưa tải được lí thuyết trực tuyến; đang dùng nội dung có sẵn","error")));
 for(const [c,ingest] of [[C.qRevisions,x=>bankStore.ingestRevisions(x)],[C.qCatalog,x=>bankStore.ingestCatalog(x)]]){
- studentOff.push(sc.F.onSnapshot(sc.col(c),snap=>{if(!studentReady)return;ingest(snap);rebuildOnlineAssignments();if(['mistakes','progress','lesson','adaptive','graduation','hsg'].includes(view))render()},()=>studentStatus("Chưa tải được câu hỏi bổ sung","error")))
+ studentOff.push(sc.F.onSnapshot(sc.col(c),snap=>{if(!studentReady)return;ingest(snap);cloudLocalChanged();rebuildOnlineAssignments();if(['mistakes','progress','lesson','adaptive','graduation','hsg'].includes(view))render()},()=>studentStatus("Chưa tải được câu hỏi bổ sung","error")))
 }}
 
 function startOnlineAssignment(id){
@@ -1980,7 +2037,7 @@ async function loadStudentCloud(hash,grant){
   const doneIds=new Set(state.history.map(x=>x.id));state.pausedSessions=(state.pausedSessions||[]).filter(x=>!doneIds.has(x.id));if(state.session&&!state.session.finished&&doneIds.has(state.session.id))state.session=null;
   state.xp=Math.max(state.xp,Object.values(state.records).filter(r=>r.correct).length*10);
   try{localStorage.setItem(PROFILE_KEY,studentCode)}catch{}
-  studentReady=true;storageOnly();profileInput.value=studentCode;
+  studentReady=true;sync188Last=sync188LastLoad();storageOnly();profileInput.value=studentCode;
   E('profile-error').textContent='';if(profileDialog.open)profileDialog.close();
   if(!openLessonLink185())setView('home');studentStatus("✓ Đã kết nối Firebase");watchAssignments();watchStudentBank();watchDuels();cloudLocalChanged();
   studentOff.push(sc.F.onSnapshot(sc.doc(sm.C.grants,hash),d=>{
@@ -2033,7 +2090,7 @@ async function resumeStudent(user){
 async function studentLogout(){
   if(studentSyncing){toast("Đợi kết quả đang đồng bộ rồi đổi mã.");return}
   if(syncAgain){
-    await flushStudent();
+    await flushStudent(true);
     if(syncAgain&&!confirm("Kết quả mới chưa gửi được; bản sao vẫn ở thiết bị này. Tiếp tục đăng xuất?"))return;
   }
   resetStudentView();
@@ -2041,7 +2098,7 @@ async function studentLogout(){
   forceProfileCode='';
   openProfile();
 }
-window.addEventListener('online',()=>{if(studentReady){cloudLocalChanged();if(syncAgain)void flushStudent()}});
+window.addEventListener('online',()=>{if(studentReady){cloudLocalChanged();if(syncAgain){sync188RetryAt=0;void flushStudent(true)}}});
 setInterval(()=>{if(studentReady&&syncAgain&&!studentSyncing)void flushStudent();if(studentReady)void syncDuelScores()},12000);
 E('profile-form').addEventListener('submit',e=>{e.preventDefault();void connectStudent(profileInput.value)});
 profileDialog.addEventListener('cancel',e=>{if(!studentReady)e.preventDefault()});
