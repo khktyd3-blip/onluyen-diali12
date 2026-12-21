@@ -1,8 +1,9 @@
-/* V18.0 – Quản trị chuyên đề. Không thay đổi kho câu hỏi hoặc hồ sơ HS. */
+/* V18.1 – Quản trị chuyên đề và học liệu mẫu. Không thay đổi kho câu hỏi hoặc hồ sơ HS. */
 "use strict";
 let sp18Kind="graduation",sp18Status="all",sp18Edit=null,sp18Busy=false,sp18Grade="all",sp18Type="all",sp18Search="",sp18Page=0,sp18Class="",sp18Track="";
 const sp18Kinds=SpecialtyV18.kinds;
-function sp18Reset(){sp18Edit=null;sp18Busy=false;sp18Track="";sp18Page=0;sp18Search="";sp18Status="all";sp18Kind="graduation";sp18Class=""}
+let sp181PackId="";
+function sp18Reset(){sp18Edit=null;sp18Busy=false;sp18Track="";sp18Page=0;sp18Search="";sp18Status="all";sp18Kind="graduation";sp18Class="";sp181PackId=""}
 function sp18Pool(id,r,qs=yearQuestionPool()){return SpecialtyV18.pool(id,r,qs,x=>bankStore.root(x))}
 function sp18StatusFor(e,qs){
  if(!e.pub)return ["Bản nháp","warn"];
@@ -16,10 +17,10 @@ function sp18Admin(){
   const [status]=sp18StatusFor(e,qs);
   return sp18Status==="all"||sp18Status==="visible"&&status==="Đang hiển thị"||sp18Status==="draft"&&!!e.draft||sp18Status==="hidden"&&status==="Đã ẩn"||sp18Status==="empty"&&status==="Chưa có học liệu";
  }),visible=entries.filter(e=>sp18StatusFor(e,qs)[0]==="Đang hiển thị").length,linked=new Set(entries.filter(e=>e.pub&&!SpecialtyV18.config(e.pub).archived).flatMap(e=>sp18Pool(e.id,e.pub,qs).map(q=>bankStore.root(q.id)))).size;
- return '<div class="v18-hero '+(sp18Kind==="advanced"?"advanced":"")+'"><span class="v18-eyebrow">QUẢN TRỊ CHUYÊN ĐỀ · V18.0</span><h1>'+h(sp18Kinds[sp18Kind])+'</h1><p>Quản lí chuyên đề liên khối, học liệu và câu hỏi dùng chung. Chỉ nội dung đã công bố, có thể học mới hiển thị với học sinh.</p><div class="v18-overview"><div><strong>'+entries.length+'</strong><span>Chuyên đề</span></div><div><strong>'+visible+'</strong><span>Đang hiển thị</span></div><div><strong>'+linked+'</strong><span>Câu hỏi dùng chung (không trùng mã)</span></div></div></div>'+
+ return '<div class="v18-hero '+(sp18Kind==="advanced"?"advanced":"")+'"><span class="v18-eyebrow">QUẢN TRỊ CHUYÊN ĐỀ · V18.1</span><h1>'+h(sp18Kinds[sp18Kind])+'</h1><p>Quản lí chuyên đề liên khối, học liệu và câu hỏi dùng chung. Chỉ nội dung đã công bố, có thể học mới hiển thị với học sinh.</p><div class="v18-overview"><div><strong>'+entries.length+'</strong><span>Chuyên đề</span></div><div><strong>'+visible+'</strong><span>Đang hiển thị</span></div><div><strong>'+linked+'</strong><span>Câu hỏi dùng chung (không trùng mã)</span></div></div></div>'+
  '<div class="v18-toolbar"><button class="btn '+(sp18Kind==="graduation"?"primary":"")+'" data-v18="kind" data-id="graduation">Ôn luyện tốt nghiệp</button><button class="btn '+(sp18Kind==="advanced"?"primary":"")+'" data-v18="kind" data-id="advanced">Bồi dưỡng HSG</button><button class="btn" data-view="catalog16">Độ phủ theo bài</button><button class="btn" data-view="sets">Kho đề công bố</button><button class="btn" data-v18="reload" '+(sp18Busy?"disabled":"")+'>Tải lại</button></div>'+
  (!theoryLoaded?'<section class="v18-empty"><h3>Đang tải kho học liệu</h3><p>Nếu kết nối bị gián đoạn, nhấn Tải lại.</p></section>':
- '<section class="panel v18-admin-editor"><div class="v18-section-head"><div><h2>Tạo chuyên đề</h2><p class="muted small">Chọn khung gợi ý hoặc tạo mới. Gợi ý không tự tạo câu hỏi hay công bố nội dung.</p></div><button class="btn primary" data-v18="new" '+(sp18Busy?"disabled":"")+'>+ Tạo mới</button></div><details><summary>Khung chuyên đề gợi ý (chỉnh sửa trước khi lưu)</summary><div class="v18-templates" style="margin-top:10px">'+SpecialtyV18.templates.map((t,i)=>t.kind===sp18Kind?'<button class="btn compact" data-v18="template" data-id="'+i+'">'+h(t.title)+'</button>':"").join("")+'</div></details></section>'+
+ '<section class="panel v18-admin-editor"><div class="v18-section-head"><div><h2>Tạo chuyên đề</h2><p class="muted small">Chọn khung gợi ý có gói lí thuyết, tự luận và câu hỏi biên soạn sẵn hoặc tạo mới. Chỉ giáo viên mới quyết định nội dung được công bố.</p></div><button class="btn primary" data-v18="new" '+(sp18Busy?"disabled":"")+'>+ Tạo mới</button></div><details><summary>Khung chuyên đề và học liệu tham khảo</summary><div class="v18-templates" style="margin-top:10px">'+SpecialtyV18.templates.map((t,i)=>t.kind===sp18Kind?'<button class="btn compact" data-v18="template" data-id="'+i+'">'+h(t.title)+'</button>':"").join("")+'</div></details></section>'+
  (sp18Edit?sp18Editor(): "")+
  '<div class="v18-section-head"><h2>Danh sách chuyên đề</h2><label>Trạng thái <select id="sp18-status">'+opts([["all","Tất cả"],["visible","Đang hiển thị"],["draft","Có bản nháp"],["hidden","Đã ẩn"],["empty","Chưa có học liệu"]],sp18Status)+'</select></label></div>'+
  (current.length?'<div class="v18-grid">'+current.map(e=>sp18Card(e,qs)).join("")+'</div>':'<div class="v18-empty"><h3>Chưa có chuyên đề phù hợp</h3><p>Tạo mới hoặc chọn khung gợi ý để bắt đầu. Không có dữ liệu mẫu được tự động đưa lên trang học sinh.</p></div>')+
@@ -27,8 +28,9 @@ function sp18Admin(){
 }
 function sp18Card(e,qs){
  const c=SpecialtyV18.config(e.record),[status,tone]=sp18StatusFor(e,qs),a=sp18Pool(e.id,e.pub||e.record,qs),n=SpecialtyV18.counts(a),r=e.pub||e.record;
+ const pack=SpecialtyContentV181.forRecord(e.record);
  return '<article class="v18-tile '+(sp18Kind==="advanced"?"advanced":"")+'"><div class="v18-tile-head"><span class="v18-chip '+tone+'">'+status+'</span><span class="v18-chip gray">Thứ tự '+c.order+'</span></div><h3>'+h(e.record.meta.title)+'</h3><p>'+h(c.description||e.record.meta.group||sp18Kinds[sp18Kind])+'</p><div class="v18-meta"><span>'+n.total+' câu</span><span>'+ (ArchV14.hasNote(r)?"Có học liệu":"Chưa có học liệu")+'</span><span>'+((r.meta.links||[]).length)+' bài liên kết</span></div><div class="v18-meta"><span>'+n.mc+' nhiều lựa chọn</span><span>'+n.tf+' đúng – sai</span><span>'+n.short+' trả lời ngắn</span></div>'+(e.draft&&e.pub?'<span class="v18-chip warn">Có bản nháp chưa công bố</span>':'')+
- '<div class="v18-card-actions"><button class="btn compact primary" data-v18="edit" data-id="'+e.id+'">Thiết lập</button><button class="btn compact" data-v16-edit="'+e.id+'">Học liệu</button>'+(e.pub?'<button class="btn compact" data-v16-add="'+e.id+'">Thêm câu riêng</button><button class="btn compact" data-v18="track" data-id="'+e.id+'">Tiến độ</button><button class="btn compact" data-v18="archive" data-id="'+e.id+'">'+(SpecialtyV18.config(e.pub).archived?"Khôi phục":"Ẩn chuyên đề")+'</button>':'<button class="btn compact" data-v18="discard" data-id="'+e.id+'">Bỏ nháp</button>')+'</div></article>';
+ '<div class="v18-card-actions"><button class="btn compact primary" data-v18="edit" data-id="'+e.id+'">Thiết lập</button><button class="btn compact" data-v16-edit="'+e.id+'">Học liệu</button>'+(e.pub?'<button class="btn compact" data-v16-add="'+e.id+'">Thêm câu riêng</button>'+(pack?'<button class="btn compact" data-v18="pack-questions" data-id="'+e.id+'">Nhập '+pack.questions.length+' câu gợi ý</button>':'')+'<button class="btn compact" data-v18="track" data-id="'+e.id+'">Tiến độ</button><button class="btn compact" data-v18="archive" data-id="'+e.id+'">'+(SpecialtyV18.config(e.pub).archived?"Khôi phục":"Ẩn chuyên đề")+'</button>':'<button class="btn compact" data-v18="discard" data-id="'+e.id+'">Bỏ nháp</button>')+'</div></article>';
 }
 function sp18Open(id,template=null){
  if(sp18Busy||!theoryLoaded)return;
@@ -44,13 +46,14 @@ function sp18Open(id,template=null){
   m.links=[...new Set((m.links||[]).map(x=>ArchV14.primary(x)?.id||Number(x)))];m.v18={...m.v18,...c};
   sp18Edit={k,pub,draft,record};
  }
- sp18Search="";sp18Grade="all";sp18Type="all";sp18Page=0;render();document.getElementById("sp18-editor")?.scrollIntoView({block:"start"});
+ sp181PackId=(template?SpecialtyContentV181.forTemplate(template):SpecialtyContentV181.forRecord(sp18Edit.record))?.id||"";sp18Search="";sp18Grade="all";sp18Type="all";sp18Page=0;render();document.getElementById("sp18-editor")?.scrollIntoView({block:"start"});
 }
 function sp18Editor(){
  const {record,k}=sp18Edit,m=record.meta,c=SpecialtyV18.config(record),qs=yearQuestionPool(),pool=sp18Pool(Number(k.slice(1)),record,qs);
  const lessons=CurriculumV13.lessons.filter(l=>["lesson","special"].includes(l.kind)&&!l.practice);
  return '<section id="sp18-editor" class="panel v18-admin-editor"><div class="v18-section-head"><h2>'+(sp18Edit.pub||sp18Edit.draft?"Thiết lập chuyên đề":"Chuyên đề mới")+'</h2><button class="btn compact" data-v18="close">Đóng</button></div><div class="v18-form">'+
  '<label>Tên chuyên đề<input id="sp18-title" maxlength="120" value="'+h(m.title)+'" placeholder="VD: Dân cư, lao động và đô thị hoá"></label><div class="v18-inline"><label>Nhóm nội dung<input id="sp18-group" maxlength="80" value="'+h(m.group||"")+'"></label><label>Thứ tự hiển thị<input id="sp18-order" type="number" min="0" max="9999" value="'+c.order+'"></label></div><label>Mô tả ngắn<textarea id="sp18-desc" maxlength="600" rows="3">'+h(c.description)+'</textarea></label>'+
+ sp181PackPanel()+
  '<details><summary>Liên kết bài học của cả ba khối (<span id="sp18-linkcount">'+(m.links||[]).length+'</span>)</summary><p class="muted">Dùng toàn bộ câu đang hoạt động trong bài đã chọn; tự cập nhật khi ngân hàng của bài thay đổi. Có thể chỉ chọn một số câu bên dưới thay vì chọn toàn bài.</p><div class="v18-picklist">'+[10,11,12].map(g=>'<strong style="display:block;margin:10px 4px">Lớp '+g+'</strong>'+lessons.filter(l=>l.grade===g).map(l=>'<label><input data-v18-link type="checkbox" value="'+l.id+'" '+((m.links||[]).includes(l.id)?"checked":"")+'><span>'+h(ArchV14.title(l.id))+'</span></label>').join("")).join("")+'</div><label style="margin-top:10px">Mức độ câu lấy từ bài liên kết<select id="sp18-difficulty">'+opts([["all","Mọi mức độ"],["Vận dụng","Chỉ câu Vận dụng (đã gắn mức độ)"]],c.linkDifficulty)+'</select></label><p class="muted">Không lọc mức độ đối với câu được chọn trực tiếp hoặc câu riêng của chuyên đề.</p></details>'+
  '<details open><summary>Chọn câu hỏi cụ thể (<span id="sp18-rootcount">'+c.roots.length+'</span>)</summary><p class="muted">Chọn theo mã gốc. Một câu dù được gắn ở nhiều chuyên đề vẫn dùng chung phiên bản, đáp án và lịch sử.</p><div class="v18-inline"><label>Khối<select id="sp18-grade">'+opts([["all","Tất cả"],["10","Lớp 10"],["11","Lớp 11"],["12","Lớp 12"]],sp18Grade)+'</select></label><label>Dạng<select id="sp18-type">'+opts([["all","Tất cả"],["mc","Nhiều lựa chọn"],["tf","Đúng – sai"],["short","Trả lời ngắn"]],sp18Type)+'</select></label></div><label>Tìm lời dẫn hoặc mã gốc<input id="sp18-search" value="'+h(sp18Search)+'" placeholder="VD: mật độ dân số"></label><div id="sp18-picker">'+sp18Picker(qs)+'</div></details>'+
  '<div class="v18-status" id="sp18-counts">'+sp18Counts(pool,record)+'</div><p class="muted">Cô có thể lưu nháp để chỉnh sửa học liệu ở bước tiếp theo. Hệ thống không hiển thị chuyên đề rỗng cho học sinh, kể cả khi đã công bố cấu trúc.</p><div class="actions"><button class="btn" data-v18="save" '+(sp18Busy?"disabled":"")+'>Lưu bản nháp</button><button class="btn primary" data-v18="publish" '+(sp18Busy?"disabled":"")+'>Công bố</button></div></div></section>';
@@ -79,6 +82,7 @@ async function sp18Write(publish){
  if(!sp18Edit||!teacherReady||!theoryLoaded||sp18Busy||theoryWorking)return;
  sp18SyncForm();const e=sp18Edit,r=JSON.parse(JSON.stringify(e.record)),m=r.meta,c=m.v18,k=e.k,id=Number(k.slice(1));m.title=m.title.trim();m.group=m.group.trim()||sp18Kinds[m.kind];r.title=m.title;
  if(!m.title||m.title.length>120||!ArchV14.topic(m,id)||!Number.isInteger(c.order)||c.order<0||c.order>9999||m.links.length>100||c.description.length>600){notify("Kiểm tra tên, thứ tự hoặc số bài liên kết (tối đa 100 bài).");return}
+ if(String(r.text||"").length>24000||String(r.essayText||"").length>20000){notify("Học liệu vượt giới hạn văn bản. Hãy tách nội dung.");return}
  if(new TextEncoder().encode(JSON.stringify(r)).length>750000){notify("Học liệu quá lớn cho một tài liệu Firebase; hãy tách học liệu hoặc dùng URL ảnh.");return}
  const n=sp18Pool(id,r).length,empty=!SpecialtyV18.hasLearning(r,sp18Pool(id,r));
  if(publish&&!confirm(empty?"Lưu cấu trúc chuyên đề? Học sinh chưa thấy cho đến khi có câu hỏi/học liệu được công bố.":"Công bố chuyên đề “"+m.title+"” với "+n+" câu đang hoạt động?"))return;
@@ -133,6 +137,8 @@ document.addEventListener("click",e=>{
  else if(a==="new"||a==="template")sp18Open(null,a==="template"?SpecialtyV18.templates[Number(id)]:null);
  else if(a==="edit")sp18Open(id);
  else if(a==="close"){if(confirm("Đóng biểu mẫu? Thay đổi chưa lưu sẽ bị bỏ.")){sp18Edit=null;render()}}
+ else if(a==="pack-apply")sp181ApplyPack();
+ else if(a==="pack-questions")sp181LoadQuestions(id);
  else if(a==="save"||a==="publish")void sp18Write(a==="publish");
  else if(a==="archive"||a==="discard")void sp18Archive(id,a==="discard");
  else if(a==="page"){sp18Page+=Number(id);$("sp18-picker").innerHTML=sp18Picker()}
@@ -144,6 +150,7 @@ document.addEventListener("change",e=>{
  if(x.id==="sp18-status"){sp18Status=x.value;sp18SyncForm();render();return}
  if(x.id==="sp18-class"){sp18Class=x.value;sp18SyncForm();render();return}
  if(!sp18Edit)return;
+ if(x.id==="sp181-pack"){sp18SyncForm();sp181PackId=x.value;render();document.getElementById("sp181-pack-panel")?.scrollIntoView({block:"nearest"});return}
  if(x.hasAttribute("data-v18-link")){const a=new Set(sp18Edit.record.meta.links||[]);x.checked?a.add(Number(x.value)):a.delete(Number(x.value));sp18Edit.record.meta.links=[...a];sp18RefreshCounts()}
  else if(x.hasAttribute("data-v18-root")){const a=new Set(sp18Edit.record.meta.v18.roots||[]);x.checked?a.add(x.value):a.delete(x.value);sp18Edit.record.meta.v18.roots=[...a];sp18RefreshCounts()}
  else if(x.id==="sp18-grade"||x.id==="sp18-type"){if(x.id==="sp18-grade")sp18Grade=x.value;else sp18Type=x.value;sp18Page=0;$("sp18-picker").innerHTML=sp18Picker()}
@@ -154,3 +161,41 @@ document.addEventListener("input",e=>{
  if(e.target.id==="sp18-search"){sp18Search=e.target.value;sp18Page=0;$("sp18-picker").innerHTML=sp18Picker()}
  else if(["sp18-title","sp18-desc","sp18-group","sp18-order"].includes(e.target.id))sp18SyncForm()
 });
+
+// V18.1: gói dựng sẵn chỉ nằm ở trình duyệt giáo viên. Không phát sinh bất kì
+// thao tác ghi nào cho tới khi giáo viên lưu nháp hoặc công bố.
+function sp181PackPanel(){
+ if(!sp18Edit)return "";
+ const r=sp18Edit.record,all=SpecialtyContentV181.all().filter(x=>x.kind===r.meta.kind),p=SpecialtyContentV181.get(sp181PackId);
+ const selected=p&&p.kind===r.meta.kind?p:null;
+ const applied=r.meta.v181?.pack===selected?.id&&!!selected;
+ const note=applied?'<p class="muted small">Đã nạp gói này vào biểu mẫu. Lưu nháp rồi mở Học liệu để sửa chi tiết; có thể nạp câu hỏi sau khi công bố cấu trúc.</p>':'';
+ return '<details class="panel stack" id="sp181-pack-panel" '+(selected?'open':'')+'><summary><strong>Học liệu tham khảo V18.1</strong></summary><p class="muted small">Gói biên soạn sẵn, không sinh câu tự động. Chưa phải tài liệu đã thẩm định. Giáo viên xem, chỉnh sửa và quyết định công bố.</p><label>Chọn gói phù hợp<select id="sp181-pack">'+opts([["","— Chọn gói —"],...all.map(x=>[x.id,x.title])],sp181PackId)+'</select></label>'+
+  (selected?'<div class="v18-meta"><span>'+selected.cards+' thẻ gợi nhớ</span><span>'+selected.essayCount+' bài tự luận</span><span>'+selected.questions.length+' câu trắc nghiệm</span></div><details><summary>Xem lí thuyết và thẻ gợi nhớ</summary><textarea rows="9" readonly aria-label="Lí thuyết tham khảo">'+h(selected.theory)+'</textarea></details><details><summary>Xem đề tự luận và hướng dẫn</summary><textarea rows="8" readonly aria-label="Tự luận tham khảo">'+h(selected.essay)+'</textarea></details><div class="actions"><button class="btn primary" data-v18="pack-apply">'+(applied?"Nạp lại lí thuyết và tự luận":"Nạp lí thuyết và tự luận vào biểu mẫu")+'</button></div>'+note+'<p class="muted small">Gói chỉ nạp phần văn bản, không sửa ảnh, video, trò chơi, bài liên kết hoặc câu hỏi đang dùng. Chưa lưu Firebase khi nhấn Nạp.</p>':'<p class="muted">Chọn gói để xem nội dung.</p>')+'</details>';
+}
+function sp181ApplyPack(){
+ if(!sp18Edit||!teacherReady||!theoryLoaded||sp18Busy||theoryWorking)return;
+ const p=SpecialtyContentV181.get(sp181PackId),r=sp18Edit.record;
+ if(!p||p.kind!==r.meta.kind)return;
+ sp18SyncForm();
+ if((String(r.text||"").trim()||String(r.essayText||"").trim())&&!confirm("Thay nội dung lí thuyết và tự luận trong biểu mẫu bằng gói tham khảo? Học liệu đang công bố chưa thay đổi. Có thể hủy trước khi lưu."))return;
+ r.text=p.theory;r.essayText=p.essay;r.meta.v181={pack:p.id,revision:p.revision};
+ render();document.getElementById("sp181-pack-panel")?.scrollIntoView({block:"nearest"});notify("Đã nạp vào biểu mẫu. Cô cần lưu nháp hoặc công bố sau khi kiểm tra.");
+}
+function sp181LoadQuestions(id){
+ if(!teacherReady||!theoryLoaded||sp18Busy||theoryWorking||normBusy||bkBusy)return;
+ const k="b"+Number(id),pub=theoryPublished[k],draft=theoryDrafts[k],l=ArchV14.primary(Number(id));
+ if(!pub||!l||!SpecialtyV18.is(l)){notify("Cần công bố cấu trúc chuyên đề trước khi nhập câu hỏi.");return}
+ const p=SpecialtyContentV181.forRecord(draft||pub);if(!p||p.kind!==l.kind){notify("Chọn gói phù hợp trong Thiết lập trước.");return}
+ if((normRows.length||normTheory)&&!confirm("Thay kết quả nhập câu hỏi chưa lưu trong công cụ nhập hiện tại?"))return;
+ if(sp18Edit&&!confirm("Rời biểu mẫu thiết lập đang mở? Các thay đổi chưa lưu sẽ bị bỏ."))return;
+ try{
+  const result=parseLearningPackage({format:"diali-thpt-learning-v15",questions:p.questions},l,p.title);
+  normLesson=String(l.id);normRows=result.rows.map(r=>({...r,selected:false}));normTheory=null;normRaw16="";normFilter16="all";normText="";normSource=p.title;
+  if(!normNeedsSync171)normSaveNotice171="";
+  normNotes=["Gói V18.1: "+p.title+" · "+p.questions.length+" câu biên soạn sẵn.",
+   "Kiểm tra từng lời dẫn, đáp án, giải thích và các câu đối chiếu trước khi chọn. Câu trùng sẽ không nhập lại; có thể liên kết câu gốc vào chuyên đề.",
+   "Lưu câu đã chọn chỉ tạo bản nháp. Vào Ngân hàng câu hỏi, lọc theo chuyên đề, duyệt sau khi đã kiểm tra. Không có câu nào tự công bố."];
+  sp18Edit=null;view="normalize";render();notify("Đã tải "+p.questions.length+" câu vào màn hình rà soát, chưa ghi Firebase.");
+ }catch(e){notify("Không nạp được gói: "+e.message)}
+}
