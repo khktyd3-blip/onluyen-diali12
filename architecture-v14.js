@@ -2,7 +2,7 @@
 (function(g){
 "use strict";
 const C=g.CurriculumV13,base=C.lessons.slice(),framework=g.UpperSchoolFramework?.lessons||[];
-for(const l of base){l.grade=12;l.kind="lesson";l.number=l.id}
+for(const l of base){l.grade=12;l.kind=l.kind||"lesson";l.number=l.number??l.id}
 const gradeNames={10:"Địa lí đại cương",11:"Địa lí thế giới",12:"Địa lí Việt Nam"};
 const categories={mid1:"Giữa học kì I",end1:"Cuối học kì I",mid2:"Giữa học kì II",end2:"Cuối học kì II",tn:"Ôn luyện tốt nghiệp",hsg:"Bồi dưỡng học sinh giỏi",other:"Luyện tập tổng hợp"};
 const groups={lesson:"Bài học",special:"Chuyên đề học tập",advanced:"Chuyên đề HSG",graduation:"Chuyên đề tốt nghiệp"};
@@ -14,10 +14,25 @@ function topic(d,id){
 }
 function lessonNumber(v){const m=String(v??"").trim().match(/^(?:Bài\s*)?0*(\d+)$/i);return m?Number(m[1]):null}
 function register(pub){
- C.lessons.splice(0,C.lessons.length,...base);for(const k of Object.keys(C.byId))if(Number(k)>=1000)delete C.byId[k];
+ C.lessons.splice(0,C.lessons.length,...base.map(l=>({...l,aliases:[],links:l.links||[]})));for(const k of Object.keys(C.byId))if(Number(k)>=1000)delete C.byId[k];for(const l of C.lessons)C.byId[l.id]=l;
  const legacy=[],used=new Set(base.map(l=>l.id));
  for(const [k,d] of Object.entries(pub||{})){const m=k.match(/^b(\d+)$/);if(!m||!d?.meta)continue;const l=topic(d.meta,Number(m[1]));if(l){legacy.push({l,d});used.add(l.id)}}
  const matched=new Set();
+ // Merge old published topics only when grade/kind and the title identify the
+ // same curriculum item. A similarly numbered but different topic stays separate.
+ const fold=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase().replace(/^(?:bai|chuyen de)\s*[0-9.]+\s*[:.\-–]?\s*/, '').replace(/[^a-z0-9]/g,'');
+ const specialNumber=v=>String(v||'').trim().replace(/^chuyên đề\s*/i,'').replace(/,/g,'.');
+ for(const l of C.lessons.filter(x=>x.curriculum12)){
+  if(l.kind==='special'&&legacy.some(({l:o})=>o.id===l.id&&(o.grade!==12||o.kind!=='special'||fold(o.title)!==fold(l.title)))){
+   delete C.byId[l.id];let id=l.id+10000000;while(used.has(id))id+=10000000;l.id=id;used.add(id);C.byId[id]=l;
+  }
+  const found=legacy.filter(({l:o})=>o.grade===12&&o.kind===l.kind&&(o.id===l.id||(fold(o.title)===fold(l.title)&&(l.kind==='lesson'?lessonNumber(o.number)===l.number:!o.number||[String(l.number),String(l.number).split('.')[1]].includes(specialNumber(o.number))))));
+  found.sort((a,b)=>Number(hasNote(b.d))-Number(hasNote(a.d))||a.l.id-b.l.id);
+  const existing=found[0]?.l;
+  l.aliases=found.map(x=>x.l.id).filter(id=>id!==l.id);l.legacyIds=found.map(x=>x.l.id);l.target=existing?.target||0;l.links=existing?.links||[];
+  for(const {l:o} of found){matched.add(o.id);if(o.id!==l.id)C.byId[o.id]={...l,id:o.id,canonicalId:l.id,aliases:[l.id,...l.aliases.filter(id=>id!==o.id)]}}
+ }
+
  for(const f of framework){
   const found=legacy.filter(({l})=>l.kind==="lesson"&&l.grade===f.grade&&lessonNumber(l.number)===f.number);
   found.sort((a,b)=>Number(hasNote(b.d))-Number(hasNote(a.d))||Number(b.l.id===f.id)-Number(a.l.id===f.id)||a.l.id-b.l.id);
@@ -55,6 +70,11 @@ function related(id){
 function resolveLesson(value,grade,title,fallback){
  const val=String(value??"").trim(),explicit=String(grade??"").trim(),num=lessonNumber(val),gNum=explicit?Number(explicit):fallback?.grade;
  if(explicit&&![10,11,12].includes(gNum))throw Error("Khối phải là 10, 11 hoặc 12.");
+ const specNo=val.replace(/^chuyên đề\s*/i,'').replace(',','.');
+ if(gNum===12&&/^12\.[123]$/.test(specNo)){
+  const spec=C.lessons.find(l=>l.grade===12&&l.kind==='special'&&String(l.number)===specNo);
+  if(spec){if(fallback&&fallback.id!==spec.id&&primary(fallback.id)?.id!==spec.id)throw Error("Chuyên đề không khớp bài đích.");return spec}
+ }
  if(val==="0"){if(fallback?.id===0||!fallback)return {id:0,title:"Đề tổng hợp",grade:gNum||12,term:1};throw Error("Mã đề tổng hợp không khớp bài đích.")}
  if(num>=1000){const hit=primary(num);if(!hit)throw Error("Mã bài không tồn tại: "+val);if(explicit&&hit.grade!==gNum)throw Error("Mã bài và khối không khớp.");return hit}
  if(!val&&!title){if(!fallback)throw Error("Thiếu bài đích.");if(explicit&&fallback.grade!==gNum)throw Error("Khối không khớp bài đích.");return fallback}

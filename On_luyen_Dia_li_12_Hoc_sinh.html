@@ -743,13 +743,15 @@ dialog.quiz-mobile-map:not([open]){display:none}
  .result:has(.lesson-next186) .result-score{font-size:1.1rem}
 }
 </style>
-</head>
+<style id="v187-curriculum">
+.practice-row187 .lesson-no186{background:#f1f0ec;color:#716b5f}.practice-row187{background:#fbfbfa}.special-no187{flex-basis:46px;background:#e9e9f9;color:#5148a5}.lesson-group186>summary span{line-height:1.35}.lesson-row186 .lesson-name186{overflow-wrap:anywhere}
+</style></head>
 <body>
 <div id="root"></div><div id="student-sync" hidden class="sync-badge" role="status"></div>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Xác nhận</h2><p id="confirm-copy"></p><div class="dialog-actions"><button value="cancel" class="btn outline">Quay lại</button><button value="ok" class="btn primary" id="confirm-ok">Đồng ý</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="profile-dialog"><form id="profile-form" class="profile-form"><h2>Nhập mã học sinh</h2><p>Em cần nhập mã do giáo viên cấp để bắt đầu luyện tập. Ví dụ: 01A9.</p><label for="profile-code"><strong>Mã của em</strong></label><input id="profile-code" type="text" autocomplete="off" maxlength="30" placeholder="Ví dụ: 01A9" required><div class="profile-note">Chỉ dùng mã học sinh do giáo viên cấp cho em. Kết quả được tự động gửi khi có mạng.</div><p id="profile-error" role="alert" style="color:#b6433f"></p><div class="dialog-actions"><button type="submit" id="profile-submit" class="btn primary">Vào luyện tập →</button></div></form></dialog>
-<script src="question-bank.js"></script><script src="curriculum-v13.js"></script><script src="curriculum-10-11.js"></script><script src="architecture-v14.js?v=17"></script><script src="bank-v10.js?v=16.1"></script><script src="adaptive-v12.js"></script><script src="specialty-v18.js?v=18.0"></script><script src="specialty-student-v18.js?v=18.2"></script><script src="studio-v182.js?v=18.2"></script><script src="studio-student-v182.js?v=18.2"></script><script src="personal-v183.js?v=18.3"></script><script src="personal-student-v183.js?v=18.3"></script><script src="focus-v184.js?v=18.4"></script><script src="focus-student-v184.js?v=18.4"></script>
+<script src="question-bank.js"></script><script src="curriculum-v13.js"></script><script src="curriculum-10-11.js"></script><script src="curriculum-12-v187.js?v=18.7"></script><script src="architecture-v14.js?v=18.7"></script><script src="bank-v10.js?v=16.1"></script><script src="adaptive-v12.js"></script><script src="specialty-v18.js?v=18.0"></script><script src="specialty-student-v18.js?v=18.2"></script><script src="studio-v182.js?v=18.2"></script><script src="studio-student-v182.js?v=18.2"></script><script src="personal-v183.js?v=18.3"></script><script src="personal-student-v183.js?v=18.3"></script><script src="focus-v184.js?v=18.4"></script><script src="focus-student-v184.js?v=18.4"></script>
 <script>
 'use strict';
 // Standalone XLSX reader/writer (Office Open XML + ZIP) for current Chrome/Edge.
@@ -961,7 +963,7 @@ function validDraft(s){return !!(s&&typeof s.id==='string'&&Array.isArray(s.queu
 let state=loadProfile();
 let gradeScope=12,courseKind='lesson',examCategory='end1',yearScope='all',lessonStage='theory',currentSkill='',theoryCloud={};
 let view='home',group='Tất cả',lessonId=1,reviewType='all',toastTimer,confirmCallback=null;
-function save(){storageOnly();cloudLocalChanged()}
+function save(){storageOnly();cloudLocalChanged();activity187Schedule()}
 // Optional synthesized audio; muted until the learner explicitly enables it.
 // Audio is local and never reveals a correct answer in exam mode.
 let geoSounds=false,geoAudio=null;
@@ -1032,7 +1034,7 @@ function resumeSaved(id){
  s.index=clamp(Number(s.index)||0,0,s.queue.length-1);s.reviewFlags=s.reviewFlags||{};const p185=lessonSessionScope185(s);if(p185){lessonId=p185.id;lessonStage='practice';rememberLesson185(p185.id)}
  save();if(s.mode==='exam'&&timeRemaining(s)<=0){finish(true);return}setView('quiz');if(view==='quiz'&&f184Current())f184Full();
 }
-function discardSaved(id){const s=pendingSessions().find(x=>x.id===id);if(!s)return;ask('Bỏ bài đang làm?','Đáp án chưa nộp của lượt này sẽ bị bỏ. Kết quả đã kiểm tra và lịch sử đã nộp vẫn được giữ.','Bỏ bài',()=>{if(state.session?.id===id)state.session=null;state.pausedSessions=(state.pausedSessions||[]).filter(x=>x.id!==id);save();render()})}
+function discardSaved(id){const s=pendingSessions().find(x=>x.id===id);if(!s)return;ask('Bỏ bài đang làm?','Đáp án chưa nộp của lượt này sẽ bị bỏ. Kết quả đã kiểm tra và lịch sử đã nộp vẫn được giữ.','Bỏ bài',()=>{if(state.session?.id===id)state.session=null;state.pausedSessions=(state.pausedSessions||[]).filter(x=>x.id!==id);void activity187Remove(id);save();render()})}
 function resumeNotice(){
  const pending=pendingSessions();if(!pending.length)return '';
  return '<section class="draft-shelf" aria-label="Bài đang làm"><div class="draft-head"><h2>↪ Bài đang làm <span>'+pending.length+'</span></h2><p>Đáp án và vị trí được lưu trên thiết bị này.</p></div>'+pending.map(s=>{
@@ -1048,7 +1050,7 @@ function lessonPool(id){
  return studyQuestions().filter(q=>{const key=bankStore.root(q.id),match=ids.has(q.lesson)&&(l.kind==='lesson'?ownRegularLesson(ArchV14.primary(q.lesson)):true);if(!match||seen.has(key))return false;seen.add(key);return true});
 }
 function lessonBatchSize(mode){return mode==='tf'?4:mode==='short'?6:10}
-function noteFor(id){const n=theoryCloud[id]||CurriculumV13.notes[id]||null;if(ArchV14.hasNote(n))return n;if(/^b\d+$/.test(id))for(const other of ArchV14.idsFor(Number(id.slice(1)),false)){const x=theoryCloud['b'+other]||CurriculumV13.notes['b'+other];if(ArchV14.hasNote(x))return x}return null}
+function noteFor(id){const keys=/^b\d+$/.test(id)?[id,...ArchV14.idsFor(Number(id.slice(1)),false).map(x=>'b'+x)]:[id];for(const key of new Set(keys)){const x=theoryCloud[key];if(ArchV14.hasNote(x))return x}for(const key of new Set(keys)){const x=CurriculumV13.notes[key];if(ArchV14.hasNote(x))return x}return null}
 /* Theory reader V15.3: backwards compatible with title | content;
    optional two extra fields: recall question | compact answer. */
 let theoryMode='recall',recallUI=null;
@@ -1267,9 +1269,9 @@ const LESSON_LIMIT186=568;
 const modes185=[['quick','Tổng hợp',10],['mc','Nhiều lựa chọn',10],['tf','Đúng – sai',4],['short','Trả lời ngắn',6]];
 function regularLesson185(id){
  const l=ArchV14.primary(id);
- return l&&[10,11,12].includes(l.grade)&&l.kind==='lesson'&&!l.practice?l:null;
+ return l&&[10,11,12].includes(l.grade)&&(l.kind==='lesson'||l.kind==='special'&&l.curriculum12)&&!l.practice?l:null;
 }
-function lessonLabel185(l){return 'Bài '+l.number}
+function lessonLabel185(l){return (l.kind==='special'?'Chuyên đề ':'Bài ')+l.number}
 function lessonTitle185(l){return 'Lớp '+l.grade+' · '+lessonLabel185(l)+'. '+l.title}
 function prefKey185(g=gradeScope){return 'dia12-last-lesson185:'+(cloudSid||studentCode)+':'+g}
 function rememberLesson185(id){
@@ -1316,7 +1318,7 @@ function pendingLesson185(l,mode){
 function showLesson185(id,stage='practice'){
  const l=regularLesson185(id);
  if(!l||!setStudyGrade17(l.grade))return;
- rememberLesson185(l.id);search186='';lessonId=l.id;courseKind='lesson';lessonStage=stage;theoryMode='recall';recallUI=null;setView('lesson');
+ rememberLesson185(l.id);search186='';lessonId=l.id;courseKind=l.kind;lessonStage=stage;theoryMode='recall';recallUI=null;setView('lesson');
 }
 function startLesson185(id,mode='quick',batch=LESSON_LIMIT186,kind='fresh'){
  const l=regularLesson185(id);if(!l||!modes185.some(x=>x[0]===mode))return;
@@ -1336,32 +1338,38 @@ function startLesson185(id,mode='quick',batch=LESSON_LIMIT186,kind='fresh'){
 }
 function normSearch186(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().trim()}
 function lessonRow186(l,pool=lessonPool185(l,'quick')){
- const c=coverage186(pool),ready=!!noteFor('b'+l.id);
- return '<button type="button" class="lesson-row186" data-action="lesson-open186" data-id="'+l.id+'"><span class="lesson-no186">'+h(String(l.number))+'</span><span class="lesson-name186"><strong>'+h(l.title)+'</strong><small>'+(c.total?c.done+'/'+c.total+' câu đã trả lời':ready?'Có lí thuyết':'Đang bổ sung học liệu')+'</small></span><span class="lesson-arrow186" aria-hidden="true">›</span></button>';
+ const c=coverage186(pool),ready=!!noteFor('b'+l.id),special=l.kind==='special';
+ return '<button type="button" class="lesson-row186 '+(l.practice?'practice-row187':'')+'" data-action="lesson-open186" data-id="'+l.id+'"><span class="lesson-no186 '+(special?'special-no187':'')+'">'+h(String(l.number))+'</span><span class="lesson-name186"><strong>'+h(l.title)+'</strong><small>'+(l.practice?'Thực hành · '+(ready?'Có học liệu':'Chờ học liệu'):c.total?c.done+'/'+c.total+' câu đã trả lời':ready?'Có lí thuyết':'Chờ bổ sung học liệu')+'</small></span><span class="lesson-arrow186" aria-hidden="true">›</span></button>';
 }
 function lessonList186(query=''){
- const ls=gradeLessons().filter(l=>!l.practice).sort((a,b)=>Number(a.number)-Number(b.number)),n=normSearch186(query),pools=new Map();
+ const norm=normSearch186(query),all=CurriculumV13.lessons.filter(l=>l.grade===gradeScope&&['lesson','special'].includes(l.kind)),standard=gradeScope===12?all.filter(l=>l.curriculum12):all.filter(l=>l.kind==='lesson'&&!l.practice),extras=all.filter(l=>!standard.includes(l)&&!l.practice),pools=new Map();
  for(const q of regularStudyQuestions()){const id=ArchV14.primary(q.lesson)?.id;if(!pools.has(id))pools.set(id,[]);pools.get(id).push(q)}
- const row=l=>lessonRow186(l,pools.get(l.id)||[]);
- if(n){const match=ls.filter(l=>normSearch186(lessonLabel185(l)+' '+l.title+' '+groupLabel(l.group)).includes(n)||normSearch186(String(l.number))===n);
- return '<p class="list-caption186">'+match.length+' bài phù hợp</p>'+(match.length?'<div class="lesson-rows186">'+match.map(row).join('')+'</div>':'<p class="list-caption186">Không tìm thấy bài. Thử tìm theo số hoặc tên bài.</p>')}
- const groups=[...new Set(ls.map(l=>groupLabel(l.group)))];
- return groups.map(g=>{const rows=ls.filter(l=>groupLabel(l.group)===g);return '<details class="lesson-group186"><summary><span>'+h(g)+'</span><small>'+rows.length+' bài</small></summary><div class="lesson-rows186">'+rows.map(row).join('')+'</div></details>'}).join('');
+ const row=l=>lessonRow186(l,l.practice?[]:l.kind==='special'?(l.curriculum12?lessonPool185(l,'quick'):lessonPool(l.id)):pools.get(l.id)||[]);
+ const sort=ls=>[...ls].sort((a,b)=>Number(a.number)-Number(b.number)||a.id-b.id);
+ if(norm){const exact=norm.match(/^(?:bai\s*|chuyen de\s*)?(\d+(?:[.,]\d+)?)$/);const match=[...standard,...extras].filter(l=>exact?String(l.number)===exact[1].replace(',','.')&&(norm.startsWith('bai')?l.kind==='lesson':norm.startsWith('chuyen de')?l.kind==='special':true):normSearch186(lessonLabel185(l)+' '+l.title+' '+groupLabel(l.group)).includes(norm));
+ return '<p class="list-caption186">'+match.length+' mục phù hợp</p>'+(match.length?'<div class="lesson-rows186">'+match.map(row).join('')+'</div>':'<p class="list-caption186">Không tìm thấy bài hoặc chuyên đề.</p>')}
+ const group=(name,rows,meta='')=>rows.length?'<details class="lesson-group186"><summary><span>'+h(name)+'</span><small>'+h(meta||rows.length+' mục')+'</small></summary><div class="lesson-rows186">'+rows.map(row).join('')+'</div></details>':'';
+ if(gradeScope===12){
+  const groups=Grade12V187.parts.map((p,i)=>group('Phần '+(i+1)+'. '+p.title,sort(standard.filter(l=>l.part===p.id&&l.kind==='lesson')),p.ids.length+' bài')).join('');
+  return groups+group('Chuyên đề học tập lớp 12',sort(standard.filter(l=>l.kind==='special')),'3 chuyên đề')+group('Học liệu bổ sung',extras);
+ }
+ const ls=sort(standard),groups=[...new Set(ls.map(l=>groupLabel(l.group)))];
+ return groups.map(name=>group(name,ls.filter(l=>groupLabel(l.group)===name))).join('')+group('Chuyên đề học tập',extras.filter(l=>l.kind==='special'));
 }
 function lessonPicker185(){
- const l=selectedLesson185(),spec=CurriculumV13.lessons.filter(x=>x.grade===gradeScope&&x.kind==='special'&&!x.practice);
- return '<section id="lesson-picker185" class="lesson-picker185 lesson-list186"><div class="picker185-heading"><h1>Bài học lớp '+gradeScope+'</h1></div>'+
- (l?'<div class="recent186"><span class="list-caption186">Bài vừa học</span>'+lessonRow186(l)+'</div>':'')+
- '<label class="search186" for="lesson-search186"><span aria-hidden="true">⌕</span><input id="lesson-search186" type="search" placeholder="Tìm bài học, ví dụ: bài 13" value="'+h(search186)+'" autocomplete="off" aria-label="Tìm bài theo tên hoặc số"></label>'+
- '<div id="lesson-list186" class="lesson-groups186">'+lessonList186(search186)+'</div>'+
- (spec.length?'<details class="lesson-group186"><summary><span>Chuyên đề</span><small>'+spec.length+' mục</small></summary><div class="lesson-rows186">'+spec.map(x=>'<button type="button" class="lesson-row186" data-action="lesson" data-id="'+x.id+'"><span class="lesson-name186"><strong>'+h(x.title)+'</strong></span><span class="lesson-arrow186">›</span></button>').join('')+'</div></details>':'')+'</section>';
+ const l=selectedLesson185();
+ return '<section id="lesson-picker185" class="lesson-picker185 lesson-list186"><div class="picker185-heading"><h1>Chương trình lớp '+gradeScope+'</h1></div>'+
+ (gradeScope===12?'<p class="list-caption186">35 bài học · 3 chuyên đề học tập</p>':'')+
+ (l?'<div class="recent186"><span class="list-caption186">Bài / chuyên đề vừa học</span>'+lessonRow186(l)+'</div>':'')+
+ '<label class="search186" for="lesson-search186"><span aria-hidden="true">⌕</span><input id="lesson-search186" type="search" placeholder="Tìm bài hoặc chuyên đề" value="'+h(search186)+'" autocomplete="off" aria-label="Tìm theo tên hoặc số"></label>'+
+ '<div id="lesson-list186" class="lesson-groups186">'+lessonList186(search186)+'</div></section>';
 }
 function openLessonLink185(){
  const p=new URLSearchParams(location.search),g=Number(p.get('lop')),n=Number(p.get('bai'));
  if(![10,11,12].includes(g)||!Number.isInteger(n)||n<1)return false;
- const l=CurriculumV13.lessons.find(x=>x.grade===g&&x.kind==='lesson'&&!x.practice&&Number(x.number)===n);
+ const l=CurriculumV13.lessons.find(x=>x.grade===g&&x.kind==='lesson'&&Number(x.number)===n);
  if(!l)return false;
- showLesson185(l.id,p.get('chedo')==='lythuyet'?'theory':'practice');return true;
+ if(l.practice){setStudyGrade17(l.grade);lessonId=l.id;lessonStage='theory';theoryMode='recall';recallUI=null;setView('lesson')}else showLesson185(l.id,p.get('chedo')==='lythuyet'?'theory':'practice');return true;
 }
 function lessonResultNext185(s){
  const p=lessonSessionScope185(s);if(!p)return '';
@@ -1500,17 +1508,19 @@ async function syncDuelScores(){
 
 function essayPanel16(n){const rows=String(n?.essayText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);return rows.length?'<section class="section panel stack"><h2>Bài tập tự luận</h2><p class="muted small">Tự làm trước khi mở hướng dẫn. Phần này không chấm điểm tự động.</p>'+rows.map((line,i)=>{let [q,...parts]=line.split('|');return '<div class="panel stack"><strong>Bài '+(i+1)+'. '+h(q.trim())+'</strong>'+(parts.length?'<details><summary>Gợi ý và hướng dẫn giải</summary><p>'+h(parts.join('|').trim())+'</p></details>':'')+'</div>'}).join('')+'</section>':''}
 function frameworkPanel161(l){
+ if(l.curriculum12&&l.kind==='special')return '<section class="panel stack framework161"><h2>Nội dung chuyên đề</h2><ol>'+l.outline.map(x=>'<li>'+h(x)+'</li>').join('')+'</ol></section>';
+ if(l.curriculum12&&l.practice)return '<section class="panel stack framework161"><h2>Nhiệm vụ thực hành</h2><p>'+h(l.title)+'</p><p class="muted">Học liệu thực hành được giáo viên bổ sung; không đưa bài thực hành vào ngân hàng ôn luyện lí thuyết tự động.</p>'+(l.practice==='skill'?'<button class="btn outline" data-action="nav" data-view="skills">Đến Trạm kĩ năng →</button>':'')+'</section>';
  const r=ArchV14.related(l.id).filter(x=>[10,11,12].includes(x.grade));return (l.framework?'<section class="panel stack framework161"><h2>'+ (l.practice?'Yêu cầu thực hành':'Yêu cầu cần đạt')+'</h2><ul>'+l.objectives.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul><p class="muted small">'+h(l.scope)+'</p>'+(l.practice?'<p class="notice">'+(l.practice==='report'?'Bài thực hành viết báo cáo: xem yêu cầu và học liệu; không đưa vào ngân hàng đề trắc nghiệm tự động.':'Bài thực hành kĩ năng: sử dụng học liệu và luyện tại Trạm kĩ năng.')+'</p><button class="btn outline" data-action="nav" data-view="skills">Đến Trạm kĩ năng →</button>':'')+'</section>':'')+(r.length?'<details class="panel framework161"><summary>Kiến thức liên quan ở khối khác ('+r.length+')</summary><p class="muted small">Đọc lại kiến thức nền hoặc đối chiếu trường hợp cụ thể. Không tính thêm câu vào bài hiện tại.</p><div class="framework-links161">'+r.map(x=>'<button type="button" class="btn outline" data-action="lesson" data-id="'+x.id+'">'+h(ArchV14.title(x.id))+'</button>').join('')+'</div></details>':'')
 }
 function detail(){
- const l=CurriculumV13.byId[lessonId];if(!availableLesson(l))return SpecialtyV18.is(l)?sp18StudentHub(l.kind):home();if(SpecialtyV18.is(l))return sp18StudentDetail(l);const qs=lessonPool(l.id),st=stats(qs),note=noteFor('b'+l.id),ready=!!note;
+ const l=CurriculumV13.byId[lessonId];if(!availableLesson(l))return SpecialtyV18.is(l)?sp18StudentHub(l.kind):home();if(SpecialtyV18.is(l))return sp18StudentDetail(l);const qs=l.practice?[]:regularLesson185(l.id)?lessonPool185(l,'quick'):lessonPool(l.id),st=stats(qs),note=noteFor('b'+l.id),ready=!!note;
  const header='<div class="breadcrumb"><button class="return" data-action="nav" data-view="'+(l.kind==='graduation'?'graduation':l.kind==='advanced'?'hsg':'home')+'">← '+(l.kind==='graduation'?'Ôn tốt nghiệp':l.kind==='advanced'?'Bồi dưỡng HSG':'Chọn bài khác')+'</button><span>· '+h(ArchV14.label(l.id,true))+'</span></div><section class="lesson-banner"><span class="lesson-banner-label">🧭 '+h(groupLabel(l.group))+'</span><h1>'+h(ArchV14.title(l.id))+'</h1><div class="lesson-banner-meta"><span class="lesson-banner-count">📝 '+qs.length+' câu hỏi</span><span>'+ (lessonStage==='practice'?'Luyện tập kiến thức':'Ôn lí thuyết bằng cách gợi nhớ')+'</span></div></section>';
  if(lessonStage!=='practice')return shell(header+frameworkPanel161(l)+lessonTheoryPanel(note,'b'+l.id,ready&&qs.length>0)+essayPanel16(note)+(!ready&&qs.length&&!l.practice&&(l.kind!=='lesson'||l.framework)?'<div class="panel stack"><p>Chuyên đề đã có câu hỏi luyện tập.</p><button class="btn primary" data-action="theory-done">Luyện tập →</button></div>':'')+(!l.practice&&(!ready||!qs.length)?'<div class="panel section muted">'+(!ready?'Giáo viên đang bổ sung lí thuyết.':'Giáo viên đang bổ sung câu hỏi.')+'</div>':''));
  if(regularLesson185(l.id)){
  const pool=lessonPool185(l,'quick'),c=coverage186(pool),currentDrafts=pendingSessions().filter(s=>lessonSessionScope185(s)?.id===l.id);
  const draftHTML=currentDrafts.length?'<div class="lesson-drafts185">'+currentDrafts.map(s=>'<button class="btn outline" data-action="resume" data-id="'+h(s.id)+'">Tiếp tục '+h(lessonSessionScope185(s).mode==='quick'?'toàn bài':modes185.find(m=>m[0]===lessonSessionScope185(s).mode)?.[1]||'bài đang làm')+' · Câu '+(s.index+1)+'/'+s.queue.length+' →</button>').join('')+'</div>':'';
  const row=(mode,title)=>{const qs=mode==='quick'?pool:pool.filter(q=>q.type===mode),v=coverage186(qs),pending=pendingLesson185(l,mode),n=v.left||v.total;return '<article class="practice185-row '+(mode==='quick'?'practice-main186':'')+'"><div><h3>'+h(title)+'</h3><p>'+v.done+'/'+v.total+' câu đã trả lời'+(v.left?' · Còn '+v.left+' câu':'')+limitText186(n)+'</p></div><button class="btn '+(mode==='quick'?'primary':'outline')+'" data-action="start-lesson" data-mode="'+mode+'" '+(!v.total?'disabled':'')+'>'+(pending?'Tiếp tục':!v.total?'Chưa có':v.left?(v.done?'Làm tiếp ':'Luyện ')+Math.min(n,LESSON_LIMIT186)+' câu':'Ôn lại '+Math.min(n,LESSON_LIMIT186)+' câu')+'</button></article>'};
- return shell(header+'<div class="lesson-progress185"><div><strong>Toàn bài: '+c.done+'/'+c.total+' câu đã trả lời đầy đủ</strong>'+meter(c.pct)+'<span class="muted">'+(c.left?'Còn '+c.left+' câu chưa trả lời đủ':c.total?'Đã trả lời đủ · Có thể ôn lại':'Chưa có câu hỏi')+'</span></div><button class="btn outline" data-action="theory-back">Ôn lí thuyết</button></div>'+draftHTML+'<section class="practice185"><h2>Luyện tập</h2>'+row('quick','Luyện toàn bài')+'<details class="lesson-group186 practice-types186"><summary><span>Luyện riêng từng dạng câu</span></summary><div class="practice-types-body186">'+modes185.filter(m=>m[0]!=='quick').map(([mode,title])=>row(mode,title)).join('')+'</div></details></section>')
+ return shell(header+(l.kind==='special'?'<details class="lesson-group186"><summary><span>Nội dung chuyên đề</span></summary>'+frameworkPanel161(l)+'</details>':'')+'<div class="lesson-progress185"><div><strong>Toàn bài: '+c.done+'/'+c.total+' câu đã trả lời đầy đủ</strong>'+meter(c.pct)+'<span class="muted">'+(c.left?'Còn '+c.left+' câu chưa trả lời đủ':c.total?'Đã trả lời đủ · Có thể ôn lại':'Chưa có câu hỏi')+'</span></div><button class="btn outline" data-action="theory-back">Ôn lí thuyết</button></div>'+draftHTML+'<section class="practice185"><h2>Luyện tập</h2>'+row('quick','Luyện toàn bài')+'<details class="lesson-group186 practice-types186"><summary><span>Luyện riêng từng dạng câu</span></summary><div class="practice-types-body186">'+modes185.filter(m=>m[0]!=='quick').map(([mode,title])=>row(mode,title)).join('')+'</div></details></section>')
  }
  const modes=[['quick','Luyện tổng hợp','Rút câu hỏi của bài, ưu tiên đa dạng.'],['mc','Nhiều lựa chọn','Chọn một phương án đúng.'],['tf','Đúng – sai','Đánh giá từng nhận định.'],['short','Trả lời ngắn','Tính toán, xem hướng dẫn giải.']];
  return shell(header+'<div class="panel stack"><div class="row"><h3>Tiến độ bài học</h3><strong>'+st.attempted+'/'+st.total+'</strong></div>'+meter(percent(st.attempted,st.total))+'<button class="btn outline" data-action="theory-back">← Xem lại lí thuyết</button></div><section class="section"><div class="section-head"><h2>Chọn cách luyện</h2></div><p class="muted small">Ngân hàng: '+qs.length+' câu · Đã luyện '+st.attempted+' câu · Mỗi lượt ngắn, ưu tiên câu chưa luyện.</p><div class="mode-grid">'+modes.map(([mode,title,desc])=>{const available=mode==='quick'?qs.length:qs.filter(q=>q.type===mode).length,n=Math.min(lessonBatchSize(mode),available);return '<div class="panel mode"><div><span class="count">'+available+'</span><h2>'+title+'</h2><p>'+desc+' '+(n?'Có '+available+' câu trong kho.':'')+'</p>'+((mode==='quick'||mode==='mc')&&available>10?'<label>Số câu mỗi lượt<select id="batch16-'+mode+'">'+[10,20,30].filter(x=>x<=available).map(x=>'<option value="'+x+'">'+x+' câu</option>').join('')+'</select></label>':n?'<p class="muted small">'+n+' câu mỗi lượt</p>':'')+'</div><button class="btn '+(mode==='quick'?'primary':'outline')+'" data-action="start-lesson" data-mode="'+mode+'" '+(!n?'disabled':'')+'>Bắt đầu</button></div>'}).join('')+'</div></section>')
@@ -1651,12 +1661,12 @@ if(force){final();toast(reason==='focus'?'Đã đủ ngưỡng rời màn hình.
 let m=quizMetrics(s);const details='Đã trả lời đầy đủ '+m.answered+'/'+m.n+' câu.'+(m.remaining?' Còn '+m.remaining+' câu chưa hoàn thành.':'')+(m.flags?' Có '+m.flags+' câu đã đánh dấu xem lại.':'');const c=scopeCoverage186(s);ask('Nộp bài?',details+(c?.left?' Toàn bài còn '+c.left+' câu chưa trả lời đủ. Em có thể luyện tiếp đúng bài sau khi nộp.':'')+' Sau khi nộp, em không thể sửa đáp án trong lượt này.','Nộp bài',final)}
 function resultPage(){const s=state.session;if(!s)return home();const all=s.queue.map(id=>({q:byId[id],g:s.graded[id]||grade(byId[id],s.answers[id])}));let correct=all.filter(x=>x.g.correct).length,units=all.reduce((n,x)=>n+x.g.count,0),total=all.reduce((n,x)=>n+x.g.total,0),points=all.reduce((n,x)=>n+x.g.points,0),wrong=all.filter(x=>!x.g.correct);let exam=s.mode==='exam',p185=lessonSessionScope185(s);return '<div class="result"><div class="row"><button class="btn outline" '+(p185?'data-action="back-lesson185"':'data-action="nav" data-view="'+(s.track18==='graduation'?'graduation':s.track18==='advanced'?'hsg':'home')+'"')+'>← '+(p185?'Về '+h(lessonLabel185(p185.l)):'Trang ôn luyện')+'</button>'+soundButton()+'</div><section class="result-hero"><div class="result-medal" aria-hidden="true">'+(percent(units,total)>=80?'🏆':percent(units,total)>=50?'⭐':'🧭')+'</div><h1>'+h(s.title)+'</h1><div class="score-ring" style="--p:'+clamp(exam?points*10:percent(units,total),0,100)+'%"><div><span class="result-score">'+(exam?vn(points,2)+'/10':percent(units,total)+'%')+'</span><small>'+(exam?'Điểm đề luyện':'Tỉ lệ đúng')+'</small></div></div><p class="result-subtitle">Đã nộp bài · '+quizMetrics(s).answered+'/'+all.length+' câu trả lời đầy đủ. '+(percent(units,total)>=80?'Làm tốt lắm!':'Mỗi lời giải là một cơ hội tiến bộ.')+'</p></section>'+lessonResultNext185(s)+'<div class="result-grid"><div class="stat"><span class="stat-symbol" aria-hidden="true">✅</span><span class="metric">Câu đúng hoàn toàn</span><span class="value">'+correct+'/'+all.length+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🎯</span><span class="metric">Ý / đáp án đúng</span><span class="value">'+units+'/'+total+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🔁</span><span class="metric">Câu cần xem lại</span><span class="value">'+wrong.length+'</span></div></div>'+(exam?'<div class="panel stack"><h3>Điểm theo từng phần</h3>'+['mc','tf','short'].map(type=>{let t=all.filter(x=>x.q.type===type).reduce((n,x)=>n+x.g.points,0);return '<div class="row"><span>'+labels[type]+'</span><strong>'+vn(t,2)+' / '+({mc:'4,5',tf:'4',short:'1,5'}[type])+'</strong></div>'}).join('')+'</div>':'')+f184Result(s)+(p185?'':resultGameHTML())+resultComparisonHTML(s)+'<div class="result-actions"><button class="btn outline" data-action="export-teacher">Xuất bản sao Excel</button><button class="btn outline" data-action="retry-wrong" '+(!wrong.length?'disabled':'')+'>Luyện lại câu chưa đúng</button><button class="btn outline" data-action="review-all">Xem lời giải và đáp án</button><button class="btn outline" data-action="nav" data-view="home">Chọn bài khác</button>'+(s.assignmentId?.startsWith("D")?'<button class="btn primary" data-action="nav" data-view="duel">Xem kết quả thách đấu</button>':'')+'</div><details class="home185-disclosure result-review185"><summary>Chi tiết bài làm · '+all.length+' câu</summary><div class="review-list">'+all.map(({q,g},i)=>'<div class="review-row"><div><span class="review-type">Câu '+(i+1)+' · '+(q.exam?'Đề '+q.exam.slice(1):ArchV14.label(q.lesson,true))+' · '+labels[q.type]+'</span><p>'+h(q.stem)+'</p></div><div class="row"><span class="review-status '+(!g.correct?'wrong':'')+'">'+(g.correct?'Đúng':hasAny(q,s.answers[q.id])?(q.type==='tf'?g.count+'/4 đúng':'Sai'):'Chưa làm')+'</span><button class="btn outline" data-action="review-one" data-index="'+i+'">Xem</button></div></div>').join('')+'</div></details></div>'}
 function render(){if(!studentCode){root.innerHTML='<main class="login-backdrop"><div class="login-brand"><div class="brand-mark">ĐL</div><h1>Khám phá Địa lí</h1><p>Học tập và ôn luyện</p></div></main>';return}if(view==='quiz'&&!state.session)view='home';if(view==='result'&&!state.session)view='home';root.innerHTML=({home,skills:skillsPage,skill:skillDetail,adaptive:p183Page,duel:duelPage,self:selfPracticePage,lesson:detail,exam:examPage,graduation:examPage,hsg:examPage,mistakes:mistakePage,progress:progressPage,quiz,result:resultPage}[view]||home)();if(view==="self")selfUpdate()}
-function setView(v,scroll=true){f184BeforeView(v);view=v;render();if(scroll)window.scrollTo({top:0,behavior:'instant'});f184AfterView()}
+function setView(v,scroll=true){f184BeforeView(v);view=v;render();if(scroll)window.scrollTo({top:0,behavior:'instant'});f184AfterView();activity187Schedule(true)}
 function goto(i){let s=state.session;if(!s)return;closeMobileQuestionMap();s.index=clamp(i,0,s.queue.length-1);save();setView('quiz')}
 function check(){const s=state.session,q=current();if(!q||s.mode==='exam'||s.finished||s.graded[q.id])return;let a=s.answers[q.id];if(!isAnswered(q,a)){toast('Hãy hoàn thành đáp án trước khi kiểm tra.');return}let g=grade(q,a);s.graded[q.id]=g;record(q,a,g);save();playGeoSound(g.correct?'correct':'wrong');render();if(window.matchMedia('(max-width:780px)').matches){root.querySelector('.feedback')?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}if(g.correct&&state.streak>0&&state.streak%5===0){toast('Tuyệt vời! 🔥 '+state.streak+' câu đúng liên tiếp!');celebrateGeo()}}
 root.addEventListener('click',e=>{if(!studentCode){openProfile();return}let b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action,s=state.session,q=current();
 switch(action){
- case 'lesson-open186':{const l=regularLesson185(b.dataset.id);if(l&&l.grade===gradeScope)showLesson185(l.id,lessonPool185(l,'quick').length?'practice':'theory');break}
+ case 'lesson-open186':{const l=ArchV14.primary(b.dataset.id);if(!l||l.grade!==gradeScope)break;if(regularLesson185(l.id))showLesson185(l.id,lessonPool185(l,'quick').length?'practice':'theory');else{lessonId=l.id;lessonStage='theory';theoryMode='recall';recallUI=null;search186='';setView('lesson')}break}
  case 'open-lesson185':{const l=selectedLesson185();if(l)showLesson185(l.id,b.dataset.stage==='theory'?'theory':'practice');break}
  case 'quick-lesson185':{const l=selectedLesson185();if(l){const pool=lessonPool185(l,'quick');startLesson185(l.id,'quick',10,fresh185(pool).length?'fresh':'repeat')}break}
  case 'continue-all186':{const p=lessonSessionScope185(s);if(p)startLesson185(p.id,'quick',LESSON_LIMIT186,'fresh');break}
@@ -1785,8 +1795,67 @@ function storageOnly(){
 }
 window.addEventListener('pagehide',storageOnly);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')storageOnly()});
+// V18.7: transmit only draft summaries; answers and grading keep the existing sync.
+// Limit routine writes, keep one document per saved draft (multiple devices do not overwrite other drafts).
+const ACTIVITY187='dia12V187Activity';
+let activity187Timer=null,activity187Busy=false,activity187Seen=new Map(),activity187Last=0,activity187ErrorUntil=0,activity187Again=false,activity187Epoch=0,activity187Closing=false;
+function activity187Reset(){
+ if(activity187Timer)clearTimeout(activity187Timer);activity187Timer=null;activity187Seen=new Map();activity187Last=0;activity187ErrorUntil=0;activity187Again=false;activity187Busy=false;activity187Epoch++;activity187Closing=false;
+}
+function activity187QueueKey(ids){let h=2166136261;for(const c of ids.join('|')){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')}
+function activity187Data(s,now=Date.now()){
+ const p=lessonSessionScope185(s),c=p?scopeCoverage186(s):null;
+ const visible=view==='quiz'&&state.session?.id===s.id&&document.visibilityState!=='hidden'&&!activity187Closing;
+ const selected=Array.from(new Map(s.queue.map(id=>ArchV14.primary(byId[id]?.lesson)).filter(Boolean).map(l=>[l.id,l])).values());
+ const scopeLabel=(selected.length===1?ArchV14.title(selected[0].id):selected.map(l=>'Lớp '+l.grade+' · '+(l.kind==='lesson'?'Bài ':'Chuyên đề ')+l.number).join('; ')).slice(0,320);
+ const total=s.queue.length,answered=s.queue.filter(id=>byId[id]&&isAnswered(byId[id],s.answers[id])).length;
+ return {studentId:cloudSid,sessionId:s.id,assignmentId:String(s.assignmentId||'').slice(0,140),queueKey:activity187QueueKey(s.queue),scopeLabel,title:String(s.title||'Lượt luyện').slice(0,180),grade:sessionGrade17(s)||0,lessonId:p?.id||0,total,answered,position:Math.max(1,Math.min(total,(Number(s.index)||0)+1)),lessonTotal:c?.total||0,lessonDone:c?.done||0,phase:visible?'working':'paused',started:Math.max(0,Math.trunc(Number(s.started)||now)),clientAt:now};
+}
+function activity187Tracked(sid=cloudSid){try{const a=JSON.parse(localStorage.getItem('dia12-activity187:'+sid)||'[]');return Array.isArray(a)?a.filter(id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)):[]}catch{return []}}
+function activity187Track(id,add,sid=cloudSid){if(!sid)return;try{const a=new Set(activity187Tracked(sid));if(add)a.add(id);else a.delete(id);localStorage.setItem('dia12-activity187:'+sid,JSON.stringify([...a].slice(-100)))}catch{}}
+function activity187Fingerprint(d){const {clientAt,...x}=d;return JSON.stringify(x)}
+function activity187Schedule(urgent=false){
+ if(!studentReady||!sc||!sc.F||!cloudSid)return;
+ const now=Date.now();if(now<activity187ErrorUntil)return;
+ const drafts=pendingSessions(),phaseChange=drafts.some(s=>{const prev=activity187Seen.get(s.id),phase=view==='quiz'&&state.session?.id===s.id&&document.visibilityState!=='hidden'&&!activity187Closing?'working':'paused';return !prev||prev.phase!==phase});
+ const delay=urgent&&phaseChange?0:Math.max(0,15000-(now-activity187Last));
+ if(activity187Timer){if(delay>0)return;clearTimeout(activity187Timer)}
+ activity187Timer=setTimeout(()=>{activity187Timer=null;void activity187Flush()},delay);
+}
+async function activity187Remove(id,sid=cloudSid,conn=sc){
+ if(!sid||!conn?.F)return;
+ try{await conn.F.deleteDoc(conn.doc(ACTIVITY187,sid+'_'+id));activity187Track(id,false,sid);if(sid===cloudSid)activity187Seen.delete(id)}catch(e){if(e?.code==='permission-denied'){activity187Track(id,false,sid);if(sid===cloudSid)activity187Seen.delete(id)}}
+}
+async function activity187Flush(){
+ if(!studentReady||!sc?.F||!cloudSid||Date.now()<activity187ErrorUntil)return;
+ if(activity187Busy){activity187Again=true;return}
+ const sid=cloudSid,conn=sc,epoch=activity187Epoch,now=Date.now(),drafts=pendingSessions(),ids=new Set(drafts.map(s=>s.id));
+ activity187Busy=true;activity187Last=now;
+ try{
+  for(const s of drafts){
+   if(!studentReady||sid!==cloudSid||epoch!==activity187Epoch)return;
+   const data=activity187Data(s,now),fp=activity187Fingerprint(data),prev=activity187Seen.get(s.id);
+   if(prev?.fp===fp&&!(data.phase==='working'&&now-prev.at>=60000))continue;
+   await conn.F.setDoc(conn.doc(ACTIVITY187,sid+'_'+s.id),{...data,updatedAt:conn.F.serverTimestamp()});
+   if(sid!==cloudSid||epoch!==activity187Epoch)return;
+   activity187Seen.set(s.id,{fp,phase:data.phase,at:now});activity187Track(s.id,true,sid);
+   // Submission could finish while this summary is in flight.
+   if(sessionSeen.has(s.id)||!pendingSessions().some(x=>x.id===s.id)&&!state.history.some(x=>x.id===s.id))await activity187Remove(s.id,sid,conn);
+  }
+  for(const id of new Set([...activity187Seen.keys(),...activity187Tracked(sid)])){
+   if(!ids.has(id)&&(!state.history.some(s=>s.id===id)||sessionSeen.has(id)))await activity187Remove(id,sid,conn);
+  }
+ }catch(e){if(epoch===activity187Epoch){activity187ErrorUntil=Date.now()+60000;console.warn('V18.7 activity sync:',e?.code||e?.message||'offline')}}
+ finally{if(epoch===activity187Epoch){activity187Busy=false;if(activity187Again){activity187Again=false;activity187Schedule()}}}
+}
+document.addEventListener('visibilitychange',()=>{if(studentReady)activity187Schedule(true)});
+window.addEventListener('pagehide',()=>{activity187Closing=true;if(studentReady)void activity187Flush()});
+window.addEventListener('pageshow',()=>{activity187Closing=false;if(studentReady)activity187Schedule(true)});
+setInterval(()=>{if(studentReady&&(view==='quiz'||pendingSessions().length||activity187Seen.size||activity187Tracked().length))activity187Schedule()},60000);
+
 function cloudLocalChanged(){
   if(!studentReady)return;
+  activity187Schedule();
   const work=Object.entries(state.records).some(([id,r])=>r.last>(recordSeen[id]||0))||state.history.some(s=>!sessionSeen.has(s.id));
   if(!work)return;
   syncAgain=true;studentStatus("Đang chờ đồng bộ…",'pending');
@@ -1819,7 +1888,7 @@ async function flushStudent(){
         if(sid!==cloudSid||!studentReady)return;
         const data=JSON.parse(JSON.stringify(s));
         await connection.F.setDoc(connection.doc(sm.C.sessions,sid+"_"+s.id),{studentId:sid,session:data});
-        sessionSeen.add(s.id);
+        sessionSeen.add(s.id);if(activity187Seen.has(s.id)||activity187Tracked(sid).includes(s.id)||state.session?.id===s.id)void activity187Remove(s.id,sid,connection);
       }
       if(sid!==cloudSid||!studentReady)return;
       storageOnly();
@@ -1836,6 +1905,7 @@ function clearStudentWatches(){
 }
 function resetStudentView(){
   f184Reset();
+  activity187Reset();
   if(studentCode&&cloudSid)storageOnly();
   clearStudentWatches();duels={};duelSides={send:{},receive:{}};studentReady=false;studentCode='';cloudSid='';grantData=null;grantId='';cloudAssignments={};recordSeen={};sessionSeen=new Set();syncAgain=false;
   theoryCloud={};ArchV14.register({});browse185=false;search186='';lessonStage='theory';gradeScope=12;courseKind='lesson';yearScope='all';state=loadProfile();view='home';E('student-sync').hidden=true;render();
