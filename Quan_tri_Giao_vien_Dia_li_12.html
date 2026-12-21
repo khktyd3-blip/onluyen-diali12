@@ -95,7 +95,7 @@ body.cloud-locked > :not(#cloud-login){display:none!important}
 .qc188-panel{border-top:4px solid #158477}.qc188-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.qc188-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin:12px 0}.qc188-filters label,#qc188-detail-body>label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}.qc188-filters select,.qc188-filters input,#qc188-note{border:1px solid #c6d9d6;border-radius:9px;padding:10px 11px;width:100%;font:inherit;background:#fff;color:inherit;min-width:0}.qc188-file{position:relative;overflow:hidden;cursor:pointer}.qc188-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.qc188-table td:first-child{min-width:240px;white-space:normal}.qc188-table td:not(:first-child){text-align:center}.qc188-item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #e3eeec}.qc188-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;color:#315f58}.qc188-tags span{background:#eaf5f1;border-radius:6px;font-size:.72rem;padding:3px 7px}.qc188-pages{display:flex;gap:12px;align-items:center;margin:10px 0}.qc188-criteria{display:grid;gap:8px;max-height:280px;overflow:auto;margin:12px 0}.qc188-criteria label{display:flex;align-items:flex-start;gap:8px;padding:10px;background:#edf7f3;border-radius:8px;font-weight:400}.qc188-criteria small{display:block;opacity:.65;margin-top:4px}.qc188-criteria input,.qc188-confirm input{flex:none;width:18px;height:18px;accent-color:#128278}.qc188-confirm{flex-direction:row!important;align-items:center;margin-top:12px}.qc188-item .btn{flex:none}@media(max-width:560px){.qc188-item{align-items:flex-start;flex-direction:column}.qc188-item .btn{width:100%}.qc188-tools .btn{flex:1 1 auto}.qc188-filters{grid-template-columns:1fr}}
 </style></head>
 <body class="cloud-locked"><section id="cloud-login"><div class="cloud-login-card"><div class="mark">Đ12</div><h1>Quản trị giáo viên</h1><p class="muted">Đăng nhập tài khoản đã cấp trên Firebase.</p><form id="teacher-login-form" class="form"><div class="field"><label for="teacher-email">Email</label><input id="teacher-email" type="email" autocomplete="username" required></div><div class="field"><label for="teacher-password">Mật khẩu</label><input id="teacher-password" type="password" autocomplete="current-password" required></div><p id="teacher-error" class="error" role="alert"></p><button class="btn primary" id="teacher-login-submit" disabled>Đăng nhập</button></form></div></section><header class="header"><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">Đ12</div><div><p class="eyebrow">ĐỊA LÍ THPT</p><h1>Quản trị giáo viên</h1><p>Quản lí lớp học và kết quả ôn luyện</p></div></div><nav class="nav admin-nav187"><button data-view="activity187" class="active">Theo dõi lớp</button><button data-view="dashboard">Danh sách HS</button><button data-view="builder">Giao đề</button><button data-view="bank">Ngân hàng</button><button data-view="theory">Học liệu</button><button data-view="specialty18">Tốt nghiệp &amp; HSG</button><button data-view="tools187">Công cụ khác</button></nav></div></header>
-<div class="cloud-statusbar"><span id="cloud-status" role="status">Đang kết nối…</span><button id="cloud-retry" class="btn compact" hidden>Thử lưu lại</button><button id="public1891-build" class="btn compact" hidden>Tạo / gộp gói học liệu</button><button id="results1891-refresh" class="btn compact" hidden>Làm mới kết quả toàn trường</button><button id="teacher-signout" class="btn compact">Đăng xuất</button></div><main id="app" class="main"></main><dialog id="targets-dialog" class="dialog"><div class="form"><h2>Giao đề cho lớp</h2><p id="target-title" class="muted"></p><div class="field"><label for="target-name">Tên đề</label><input id="target-name" maxlength="100" required></div><div id="target-classes" class="form"></div><div id="f184-target-settings"></div><p id="target-error" class="error"></p><div class="actions"><button class="btn" data-close="targets-dialog">Hủy</button><button id="draft-targets" class="btn">Lưu nháp / ngừng giao</button><button id="apply-targets" class="btn primary">Giao đề trực tuyến</button></div></div></dialog>
+<div class="cloud-statusbar"><span id="cloud-status" role="status">Đang kết nối…</span><button id="cloud-retry" class="btn compact" hidden>Thử lưu lại</button><button type="button" id="public1891-build" class="btn compact" hidden>Khởi tạo gói học liệu</button><button id="results1891-refresh" class="btn compact" hidden>Làm mới kết quả toàn trường</button><button id="teacher-signout" class="btn compact">Đăng xuất</button><div id="public1891-status" role="status" aria-live="polite" hidden style="flex-basis:100%;padding:9px 12px;border:1px solid #c8e3db;background:#fff;border-radius:9px;line-height:1.5;overflow-wrap:anywhere"></div></div><main id="app" class="main"></main><dialog id="targets-dialog" class="dialog"><div class="form"><h2>Giao đề cho lớp</h2><p id="target-title" class="muted"></p><div class="field"><label for="target-name">Tên đề</label><input id="target-name" maxlength="100" required></div><div id="target-classes" class="form"></div><div id="f184-target-settings"></div><p id="target-error" class="error"></p><div class="actions"><button class="btn" data-close="targets-dialog">Hủy</button><button id="draft-targets" class="btn">Lưu nháp / ngừng giao</button><button id="apply-targets" class="btn primary">Giao đề trực tuyến</button></div></div></dialog>
 <input id="result-upload" type="file" multiple accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" class="hidden-accessible"><input id="roster-upload" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" class="hidden-accessible"><input id="restore-upload" type="file" accept=".json,application/json" class="hidden-accessible">
 <dialog id="roster-dialog" class="dialog"><form id="roster-form" class="form"><div><h2>Thêm danh sách học sinh</h2><p class="muted">Tải danh sách Excel hoặc nhập từng tên, mỗi học sinh một dòng. Mã tự động theo STT và lớp, ví dụ: 01A9, 02A9 (lớp 12A9). Lớp mới hoặc lớp đã xóa hết danh sách bắt đầu từ 01.</p></div><div class="field"><label for="class-name">Lớp</label><input id="class-name" placeholder="Ví dụ: 12A9" required maxlength="30" list="class-suggestions"><datalist id="class-suggestions"></datalist></div><div class="field"><label for="roster-text">Danh sách họ và tên</label><textarea id="roster-text" placeholder="Nguyễn Văn A&#10;Trần Thị B" required></textarea><span class="small muted">File Excel có cột Họ và tên, có thể có STT và Lớp. Danh sách sắp theo STT nếu có. Không nhập số điện thoại, email hay ngày sinh.</span><div class="actions"><button class="btn primary" type="button" data-action="roster-file">Chọn file Excel (.xlsx)</button><button class="btn" type="button" data-action="roster-template">Tải file Excel mẫu</button></div><p id="roster-file-info" class="small muted" role="status"></p></div><p id="roster-error" class="error" role="alert"></p><div class="actions"><button class="btn" type="button" data-close="roster-dialog">Hủy</button><button class="btn primary" type="submit">Thêm học sinh</button></div></form></dialog>
 <dialog id="edit-dialog" class="dialog"><form id="edit-form" class="form"><div><h2>Chỉnh sửa học sinh</h2><p class="muted">Mã học sinh giữ nguyên để kết quả đã nhập không bị mất.</p></div><input id="edit-code" type="hidden"><div class="field"><label for="edit-name">Họ và tên</label><input id="edit-name" required maxlength="100"></div><div class="field"><label for="edit-class">Lớp</label><input id="edit-class" required maxlength="30"></div><p id="edit-error" class="error"></p><div class="actions"><button type="button" class="btn" data-close="edit-dialog">Hủy</button><button class="btn primary">Lưu thay đổi</button></div></form></dialog>
@@ -985,27 +985,69 @@ function unlockTeacher(){
   teacherReady=true;$('public1891-build').hidden=false;$('results1891-refresh').hidden=false;teacherStatus("Đã kết nối · chỉ theo dõi trực tiếp lớp đang chọn");render();void loadTheory(false);void statusPublic1891();
 }
 function lockTeacher(){
-  activity187Stop();$('public1891-build').hidden=true;$('results1891-refresh').hidden=true;activity187Class='';activity187Mode='current';activity187Target='';activity187Grade='';activity187Filter='all';view='activity187';
+  activity187Stop();$('public1891-status').hidden=true;$('public1891-build').hidden=true;$('results1891-refresh').hidden=true;activity187Class='';activity187Mode='current';activity187Target='';activity187Grade='';activity187Filter='all';view='activity187';
   f184TeacherReset();p183Reset();st182Reset();sp18Reset();rvReset1711();qaReset171();qc188Reset();normSaveNotice171='';normNeedsSync171=false;bankPublishNotice171='';
   theoryPublished={};theoryDrafts={};ArchV14.register({});normRows=[];normNotes=[];normText="";normRaw16="";normTheory=null;theoryLoaded=false;theorySelected='b1';teacherReady=false;for(const off of tcStop)off();tcStop=[];
   document.body.classList.add("cloud-locked");$('cloud-login').hidden=false;
   db=fresh();tcBase=fresh();$('app').innerHTML="";
 }
 let public1891Building=false,results1891Busy=false,results1891Last=0;
-async function statusPublic1891(){
- try{const m=await ReadOpt1891.readManifest(tc,tm.C);if(!teacherReady)return;
-  if(!ReadOpt1891.manifestOK(m)){notify('V18.9.1: Cần bấm Tạo / gộp gói học liệu trước khi cho học sinh mở bản mới.');$('public1891-build').textContent='Khởi tạo gói học liệu (bắt buộc)'}
-  else{$('public1891-build').textContent=m.deltas.length>=30?'Gộp gói học liệu ('+m.deltas.length+' gói mới)':'Tạo / gộp gói học liệu';$('public1891-build').title=m.chunks.length+' khối nền, '+m.deltas.length+' khối cập nhật'}
- }catch(e){notify('Chưa kiểm tra được gói học liệu: '+tm.cloudMessage(e))}
+let public1891CheckEpoch=0,public1891Ready=false,public1891ConfirmUntil=0;
+function public1891Message(msg,kind='info'){
+ const e=$('public1891-status');e.hidden=!teacherReady;e.textContent='V18.9.1a · '+msg;
+ e.style.color=kind==='error'?'#a32020':kind==='success'?'#146747':'#4b5d65';
+ e.style.borderColor=kind==='error'?'#f1b9b4':kind==='success'?'#a4d6c2':'#d4e3df';
 }
-$('public1891-build').onclick=async()=>{
- if(!teacherReady||public1891Building||teacherBusy||theoryWorking||bkBusy||normBusy)return;
- if(!confirm('Tạo lại gói học liệu công bố từ ngân hàng gốc để giảm lượt đọc cho học sinh? Không thay đổi câu hỏi, đề giao, dữ liệu hay tiến độ học sinh. Không công bố nội dung khác trong lúc thực hiện.'))return;
- public1891Building=true;const b=$('public1891-build');b.disabled=true;
- try{const r=await ReadOpt1891.buildPublic(tc,tm.C,msg=>{b.textContent=msg});if(!teacherReady)return;notify('Đã tạo '+r.packs+' khối từ '+r.sources+' tài liệu gốc. Học sinh có thể tải gói mới.'+(r.cleanupPending?' Một số khối dẫn xuất cũ chưa dọn được.':''));}
- catch(e){notify('Chưa tạo được gói: '+(e.message||tm.cloudMessage(e)))}
- finally{public1891Building=false;b.disabled=false;await statusPublic1891()}
-};
+function public1891SetButton(m){
+ public1891Ready=ReadOpt1891.manifestOK(m);const b=$('public1891-build');
+ b.textContent=public1891Ready?'Tạo / gộp gói học liệu':'Khởi tạo gói học liệu (bắt buộc)';
+ b.title=public1891Ready?m.chunks.length+' khối nền, '+m.deltas.length+' khối cập nhật':'Bấm để tạo gói từ dữ liệu học liệu gốc.';
+}
+async function statusPublic1891(){
+ const epoch=++public1891CheckEpoch;
+ public1891Message('Đang kiểm tra trạng thái gói học liệu…');
+ try{
+  const m=await ReadOpt1891.readManifest(tc,tm.C);
+  if(!teacherReady||public1891Building||epoch!==public1891CheckEpoch)return;
+  public1891SetButton(m);
+  if(public1891Ready)public1891Message('Gói học liệu đã sẵn sàng: '+m.chunks.length+' khối nền, '+m.deltas.length+' khối cập nhật.','success');
+  else public1891Message('Chưa có gói học liệu hợp lệ. Bấm Khởi tạo gói học liệu để bắt đầu.','error');
+ }catch(e){if(!teacherReady||public1891Building||epoch!==public1891CheckEpoch)return;public1891Message('Không kiểm tra được gói học liệu: '+(e?.code?e.code+' · ':'')+tm.cloudMessage(e),'error')}
+}
+// V18.9.1a: first initialization starts on an explicit button click, no browser confirm
+// or unrelated loading-state guard. Manifest transaction detects concurrent publications.
+$('public1891-build').addEventListener('click',async event=>{
+ event.preventDefault();
+ if(!teacherReady||!tc||!tm){public1891Message('Hãy đăng nhập giáo viên và chờ kết nối Firebase.','error');return}
+ if(public1891Building){public1891Message('Đang tạo gói học liệu, xin đợi hoàn tất.');return}
+ const b=$('public1891-build');
+ if(public1891Ready&&Date.now()>public1891ConfirmUntil){
+  public1891ConfirmUntil=Date.now()+30000;
+  b.textContent='Xác nhận gộp gói (bấm lần nữa)';
+  public1891Message('Gói hiện tại đang sử dụng được. Chỉ gộp nếu cô muốn giảm số khối cập nhật; bấm lần nữa trong 30 giây để xác nhận.');
+  setTimeout(()=>{if(!public1891Building&&Date.now()>=public1891ConfirmUntil&&public1891Ready)b.textContent='Tạo / gộp gói học liệu'},30100);
+  return;
+ }
+ public1891ConfirmUntil=0;public1891Building=true;++public1891CheckEpoch;
+ b.disabled=true;b.textContent='Đang khởi tạo…';public1891Message('Đã nhận thao tác. Đang kết nối Firebase để tạo gói học liệu. Không tải lại trang hoặc công bố học liệu khác trong lúc này.');
+ try{
+  const r=await ReadOpt1891.buildPublic(tc,tm.C,msg=>{if(teacherReady){b.textContent=msg;public1891Message(msg)}});
+  if(!teacherReady)return;
+  b.textContent='Đang xác nhận…';public1891Message('Đã ghi gói học liệu. Đang đọc lại dấu phiên bản từ Firebase để xác nhận…');
+  const m=await ReadOpt1891.readManifest(tc,tm.C);
+  if(!teacherReady)return;
+  if(!ReadOpt1891.manifestOK(m))throw Object.assign(Error('Firebase chưa trả về dấu phiên bản hợp lệ sau khi ghi. Không tự thử lại.'),{code:'manifest-invalid'});
+  public1891SetButton(m);
+  const ok='Khởi tạo thành công! Đã xác nhận dấu phiên bản trên Firebase: '+m.chunks.length+' khối nền, '+m.deltas.length+' khối cập nhật; '+r.sources+' tài liệu gốc. Học sinh có thể vào luyện tập.';
+  public1891Message(ok+(r.cleanupPending?' Một số khối dẫn xuất cũ chưa dọn được.':''),'success');notify('Khởi tạo thành công! Học sinh có thể vào luyện tập.');
+ }catch(e){
+  if(!teacherReady)return;
+  const code=String(e?.code||'unknown'),detail=String(e?.message||tm.cloudMessage(e));
+  b.textContent='Kiểm tra / thử lại gói học liệu';
+  public1891Message('Chưa xác nhận được gói học liệu ['+code+']: '+detail+(code.includes('resource-exhausted')?' · Đã quá hạn ngạch, chờ Firebase reset; không bấm liên tục.':' · Chụp lại dòng này để kiểm tra. Dữ liệu học sinh không bị thay đổi.'),'error');
+  notify('Chưa khởi tạo được gói. Xem thông báo ngay dưới thanh công cụ.');
+ }finally{public1891Building=false;b.disabled=false}
+});
 $('results1891-refresh').onclick=async()=>{
  if(!teacherReady||results1891Busy||teacherBusy)return;
  if(Date.now()-results1891Last<60000){notify('Vừa tải kết quả trong vòng 1 phút. Theo dõi lớp đang chọn để cập nhật trực tiếp.');return}
