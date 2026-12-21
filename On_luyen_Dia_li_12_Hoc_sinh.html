@@ -747,11 +747,11 @@ dialog.quiz-mobile-map:not([open]){display:none}
 .practice-row187 .lesson-no186{background:#f1f0ec;color:#716b5f}.practice-row187{background:#fbfbfa}.special-no187{flex-basis:46px;background:#e9e9f9;color:#5148a5}.lesson-group186>summary span{line-height:1.35}.lesson-row186 .lesson-name186{overflow-wrap:anywhere}
 </style><style>.sync-badge{pointer-events:auto;cursor:pointer}.sync-badge:focus-visible{outline:3px solid #2b8b7e;outline-offset:2px}.sync188-dialog{border:1px solid #d4e0dc;border-radius:18px;padding:20px;width:min(420px,92vw);color:#1e3b36;background:#fff;max-height:85vh;overflow:auto;box-shadow:0 18px 80px #052f3850}.sync188-dialog::backdrop{background:#143e4999}.sync188-dialog h2{margin:0 0 16px}.sync188-dialog p{margin:9px 0;font-size:.9rem}.sync188-actions{display:flex;gap:8px;margin:16px 0 10px}.sync188-actions>*{flex:1}.sync188-dialog>button{width:100%}.sync188-dialog .sync188-error{color:#a03727;background:#fff1e9;border-radius:8px;padding:10px}</style></head>
 <body>
-<dialog id="sync188-dialog" class="sync188-dialog"><h2>Đồng bộ kết quả</h2><div id="sync188-info" aria-live="polite"></div><div class="sync188-actions"><button type="button" class="btn outline" id="sync188-close">Đóng</button><button type="button" class="btn primary" id="sync188-now">Đồng bộ ngay</button></div><button type="button" class="btn outline" id="sync188-export">Xuất Excel dự phòng</button></dialog><div id="root"></div><button type="button" id="student-sync" hidden class="sync-badge" aria-label="Xem trạng thái đồng bộ"></button>
+<dialog id="sync188-dialog" class="sync188-dialog"><h2>Đồng bộ kết quả</h2><div id="sync188-info" aria-live="polite"></div><div class="sync188-actions"><button type="button" class="btn outline" id="sync188-close">Đóng</button><button type="button" class="btn primary" id="sync188-now">Đồng bộ ngay</button></div><button type="button" class="btn outline" id="sync188-export">Xuất Excel dự phòng</button><button type="button" class="btn outline" id="content1891-refresh" style="margin-top:8px">Cập nhật học liệu</button><p id="content1891-info" class="small muted" aria-live="polite"></p></dialog><div id="root"></div><button type="button" id="student-sync" hidden class="sync-badge" aria-label="Xem trạng thái đồng bộ"></button>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Xác nhận</h2><p id="confirm-copy"></p><div class="dialog-actions"><button value="cancel" class="btn outline">Quay lại</button><button value="ok" class="btn primary" id="confirm-ok">Đồng ý</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="profile-dialog"><form id="profile-form" class="profile-form"><h2>Nhập mã học sinh</h2><p>Em cần nhập mã do giáo viên cấp để bắt đầu luyện tập. Ví dụ: 01A9.</p><label for="profile-code"><strong>Mã của em</strong></label><input id="profile-code" type="text" autocomplete="off" maxlength="30" placeholder="Ví dụ: 01A9" required><div class="profile-note">Chỉ dùng mã học sinh do giáo viên cấp cho em. Kết quả được tự động gửi khi có mạng.</div><p id="profile-error" role="alert" style="color:#b6433f"></p><div class="dialog-actions"><button type="submit" id="profile-submit" class="btn primary">Vào luyện tập →</button></div></form></dialog>
-<script src="question-bank.js"></script><script src="curriculum-v13.js"></script><script src="curriculum-10-11.js"></script><script src="curriculum-12-v187.js?v=18.7"></script><script src="architecture-v14.js?v=18.7"></script><script src="bank-v10.js?v=16.1"></script><script src="adaptive-v12.js"></script><script src="specialty-v18.js?v=18.0"></script><script src="specialty-student-v18.js?v=18.2"></script><script src="studio-v182.js?v=18.2"></script><script src="studio-student-v182.js?v=18.2"></script><script src="personal-v183.js?v=18.3"></script><script src="personal-student-v183.js?v=18.3"></script><script src="focus-v184.js?v=18.4"></script><script src="focus-student-v184.js?v=18.4"></script>
+<script src="question-bank.js"></script><script src="curriculum-v13.js"></script><script src="curriculum-10-11.js"></script><script src="curriculum-12-v187.js?v=18.7"></script><script src="architecture-v14.js?v=18.7"></script><script src="bank-v10.js?v=18.9.1"></script><script src="read-opt-v1891.js?v=18.9.1"></script><script src="adaptive-v12.js"></script><script src="specialty-v18.js?v=18.0"></script><script src="specialty-student-v18.js?v=18.2"></script><script src="studio-v182.js?v=18.2"></script><script src="studio-student-v182.js?v=18.2"></script><script src="personal-v183.js?v=18.3"></script><script src="personal-student-v183.js?v=18.3"></script><script src="focus-v184.js?v=18.4"></script><script src="focus-student-v184.js?v=18.4"></script>
 <script>
 'use strict';
 // Standalone XLSX reader/writer (Office Open XML + ZIP) for current Chrome/Edge.
@@ -1497,7 +1497,7 @@ async function declineDuel(id){
  try{await sc.F.updateDoc(sc.doc(sm.C.challenges,id),{declined:true});d.declined=true;renderDuelList()}catch(e){toast(sm.cloudMessage(e))}
 }
 async function syncDuelScores(){
- if(!studentReady||duelSyncing)return;duelSyncing=true;const sid=cloudSid;
+ if(!studentReady||duelSyncing||Date.now()<sync1891QuotaUntil)return;duelSyncing=true;const sid=cloudSid;
  try{for(const d of Object.values(duels)){
   if(!studentReady||sid!==cloudSid)return;
   const f=duelFields(d);if(f.own||d.declined)continue;
@@ -1656,7 +1656,7 @@ function jumpMatching(kind){
 }
 
 function finish(force=false,reason='time'){const s=state.session;if(!s||s.finished){setView('result');return}
-const final=()=>{if(s.finished)return;for(let id of s.queue){const q=byId[id],a=s.answers[id];if(!s.graded[id]){const g=grade(q,a);s.graded[id]=g;record(q,a,g)}}s.finished=true;s.ended=Date.now();if(s.focus184)s.focus184Report=FocusV184.complete(s.focus184,s.ended,force?reason:'manual');state.sessions++;state.history.push({id:s.id||makeSessionId(),title:s.title,mode:s.mode,assignmentId:s.assignmentId||'',...(s.track18?{track18:s.track18}:{}),started:s.started,ended:s.ended,queue:s.queue.slice(),answers:JSON.parse(JSON.stringify(s.answers)),...(s.focus184Report?{focus184:s.focus184Report}:{})});save();setView('result');if(!force){playGeoSound('finish');if(quizMetrics(s).answered===s.queue.length)celebrateGeo()}if(s.assignmentId?.startsWith('D'))void syncDuelScores()};
+const final=()=>{if(s.finished)return;for(let id of s.queue){const q=byId[id],a=s.answers[id];if(!s.graded[id]){const g=grade(q,a);s.graded[id]=g;record(q,a,g)}}s.finished=true;s.ended=Date.now();if(s.focus184)s.focus184Report=FocusV184.complete(s.focus184,s.ended,force?reason:'manual');state.sessions++;state.history.push({id:s.id||makeSessionId(),title:s.title,mode:s.mode,assignmentId:s.assignmentId||'',...(s.track18?{track18:s.track18}:{}),started:s.started,ended:s.ended,queue:s.queue.slice(),answers:JSON.parse(JSON.stringify(s.answers)),...(s.focus184Report?{focus184:s.focus184Report}:{})});save();if(studentReady)void flushStudent();setView('result');if(!force){playGeoSound('finish');if(quizMetrics(s).answered===s.queue.length)celebrateGeo()}if(s.assignmentId?.startsWith('D'))void syncDuelScores()};
 if(force){final();toast(reason==='focus'?'Đã đủ ngưỡng rời màn hình. Bài được tự động nộp theo thiết lập của giáo viên.':'Đã hết thời gian. Bài làm được tự động nộp.');return}
 let m=quizMetrics(s);const details='Đã trả lời đầy đủ '+m.answered+'/'+m.n+' câu.'+(m.remaining?' Còn '+m.remaining+' câu chưa hoàn thành.':'')+(m.flags?' Có '+m.flags+' câu đã đánh dấu xem lại.':'');const c=scopeCoverage186(s);ask('Nộp bài?',details+(c?.left?' Toàn bài còn '+c.left+' câu chưa trả lời đủ. Em có thể luyện tiếp đúng bài sau khi nộp.':'')+' Sau khi nộp, em không thể sửa đáp án trong lượt này.','Nộp bài',final)}
 function resultPage(){const s=state.session;if(!s)return home();const all=s.queue.map(id=>({q:byId[id],g:s.graded[id]||grade(byId[id],s.answers[id])}));let correct=all.filter(x=>x.g.correct).length,units=all.reduce((n,x)=>n+x.g.count,0),total=all.reduce((n,x)=>n+x.g.total,0),points=all.reduce((n,x)=>n+x.g.points,0),wrong=all.filter(x=>!x.g.correct);let exam=s.mode==='exam',p185=lessonSessionScope185(s);return '<div class="result"><div class="row"><button class="btn outline" '+(p185?'data-action="back-lesson185"':'data-action="nav" data-view="'+(s.track18==='graduation'?'graduation':s.track18==='advanced'?'hsg':'home')+'"')+'>← '+(p185?'Về '+h(lessonLabel185(p185.l)):'Trang ôn luyện')+'</button>'+soundButton()+'</div><section class="result-hero"><div class="result-medal" aria-hidden="true">'+(percent(units,total)>=80?'🏆':percent(units,total)>=50?'⭐':'🧭')+'</div><h1>'+h(s.title)+'</h1><div class="score-ring" style="--p:'+clamp(exam?points*10:percent(units,total),0,100)+'%"><div><span class="result-score">'+(exam?vn(points,2)+'/10':percent(units,total)+'%')+'</span><small>'+(exam?'Điểm đề luyện':'Tỉ lệ đúng')+'</small></div></div><p class="result-subtitle">Đã nộp bài · '+quizMetrics(s).answered+'/'+all.length+' câu trả lời đầy đủ. '+(percent(units,total)>=80?'Làm tốt lắm!':'Mỗi lời giải là một cơ hội tiến bộ.')+'</p></section>'+lessonResultNext185(s)+'<div class="result-grid"><div class="stat"><span class="stat-symbol" aria-hidden="true">✅</span><span class="metric">Câu đúng hoàn toàn</span><span class="value">'+correct+'/'+all.length+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🎯</span><span class="metric">Ý / đáp án đúng</span><span class="value">'+units+'/'+total+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🔁</span><span class="metric">Câu cần xem lại</span><span class="value">'+wrong.length+'</span></div></div>'+(exam?'<div class="panel stack"><h3>Điểm theo từng phần</h3>'+['mc','tf','short'].map(type=>{let t=all.filter(x=>x.q.type===type).reduce((n,x)=>n+x.g.points,0);return '<div class="row"><span>'+labels[type]+'</span><strong>'+vn(t,2)+' / '+({mc:'4,5',tf:'4',short:'1,5'}[type])+'</strong></div>'}).join('')+'</div>':'')+f184Result(s)+(p185?'':resultGameHTML())+resultComparisonHTML(s)+'<div class="result-actions"><button class="btn outline" data-action="export-teacher">Xuất bản sao Excel</button><button class="btn outline" data-action="retry-wrong" '+(!wrong.length?'disabled':'')+'>Luyện lại câu chưa đúng</button><button class="btn outline" data-action="review-all">Xem lời giải và đáp án</button><button class="btn outline" data-action="nav" data-view="home">Chọn bài khác</button>'+(s.assignmentId?.startsWith("D")?'<button class="btn primary" data-action="nav" data-view="duel">Xem kết quả thách đấu</button>':'')+'</div><details class="home185-disclosure result-review185"><summary>Chi tiết bài làm · '+all.length+' câu</summary><div class="review-list">'+all.map(({q,g},i)=>'<div class="review-row"><div><span class="review-type">Câu '+(i+1)+' · '+(q.exam?'Đề '+q.exam.slice(1):ArchV14.label(q.lesson,true))+' · '+labels[q.type]+'</span><p>'+h(q.stem)+'</p></div><div class="row"><span class="review-status '+(!g.correct?'wrong':'')+'">'+(g.correct?'Đúng':hasAny(q,s.answers[q.id])?(q.type==='tf'?g.count+'/4 đúng':'Sai'):'Chưa làm')+'</span><button class="btn outline" data-action="review-one" data-index="'+i+'">Xem</button></div></div>').join('')+'</div></details></div>'}
@@ -1816,18 +1816,18 @@ function activity187Track(id,add,sid=cloudSid){if(!sid)return;try{const a=new Se
 function activity187Fingerprint(d){const {clientAt,...x}=d;return JSON.stringify(x)}
 function activity187Schedule(urgent=false){
  if(!studentReady||!sc||!sc.F||!cloudSid)return;
- const now=Date.now();if(now<activity187ErrorUntil)return;
+ const now=Date.now();if(now<activity187ErrorUntil||now<sync1891QuotaUntil)return;
  const drafts=pendingSessions(),phaseChange=drafts.some(s=>{const prev=activity187Seen.get(s.id),phase=view==='quiz'&&state.session?.id===s.id&&document.visibilityState!=='hidden'&&!activity187Closing?'working':'paused';return !prev||prev.phase!==phase});
  const delay=urgent&&phaseChange?0:Math.max(0,15000-(now-activity187Last));
  if(activity187Timer){if(delay>0)return;clearTimeout(activity187Timer)}
  activity187Timer=setTimeout(()=>{activity187Timer=null;void activity187Flush()},delay);
 }
 async function activity187Remove(id,sid=cloudSid,conn=sc){
- if(!sid||!conn?.F)return;
+ if(!sid||!conn?.F||Date.now()<sync1891QuotaUntil)return;
  try{await conn.F.deleteDoc(conn.doc(ACTIVITY187,sid+'_'+id));activity187Track(id,false,sid);if(sid===cloudSid)activity187Seen.delete(id)}catch(e){if(e?.code==='permission-denied'){activity187Track(id,false,sid);if(sid===cloudSid)activity187Seen.delete(id)}}
 }
 async function activity187Flush(){
- if(!studentReady||!sc?.F||!cloudSid||Date.now()<activity187ErrorUntil)return;
+ if(!studentReady||!sc?.F||!cloudSid||Date.now()<activity187ErrorUntil||Date.now()<sync1891QuotaUntil)return;
  if(activity187Busy){activity187Again=true;return}
  const sid=cloudSid,conn=sc,epoch=activity187Epoch,now=Date.now(),drafts=pendingSessions(),ids=new Set(drafts.map(s=>s.id));
  activity187Busy=true;activity187Last=now;
@@ -1845,7 +1845,7 @@ async function activity187Flush(){
   for(const id of new Set([...activity187Seen.keys(),...activity187Tracked(sid)])){
    if(!ids.has(id)&&(!state.history.some(s=>s.id===id)||sessionSeen.has(id)))await activity187Remove(id,sid,conn);
   }
- }catch(e){if(epoch===activity187Epoch){activity187ErrorUntil=Date.now()+60000;console.warn('V18.7 activity sync:',e?.code||e?.message||'offline');sync188UpdateDialog()}}
+ }catch(e){if(epoch===activity187Epoch){activity187ErrorUntil=Date.now()+(e?.code==='resource-exhausted'?300000:60000);console.warn('V18.7 activity sync:',e?.code||e?.message||'offline');sync188UpdateDialog()}}
  finally{if(epoch===activity187Epoch){activity187Busy=false;if(activity187Again){activity187Again=false;activity187Schedule()}}}
 }
 document.addEventListener('visibilitychange',()=>{if(studentReady)activity187Schedule(true)});
@@ -1854,7 +1854,7 @@ window.addEventListener('pageshow',()=>{activity187Closing=false;if(studentReady
 setInterval(()=>{if(studentReady&&(view==='quiz'||pendingSessions().length||activity187Seen.size||activity187Tracked().length))activity187Schedule()},60000);
 
 // V18.8: preserve every local/remote record; distinguish sendable, unresolved and failed.
-let sync188Error=null,sync188Stage='',sync188RetryAt=0,sync188Last=0,sync188SessionErrors={};
+let sync188Error=null,sync188Stage='',sync188RetryAt=0,sync188Last=0,sync188SessionErrors={},sync1891QuotaUntil=0,sync1891QuotaFailures=0;
 function sync188Pending(){
  const pending=Object.entries(state.records||{}).filter(([id,r])=>r&&Number(r.last)>(recordSeen[id]||0));
  const ready=pending.filter(([id,r])=>byId[id]&&r.answer!==undefined&&Number.isFinite(r.last));
@@ -1898,10 +1898,10 @@ function cloudLocalChanged(){
  if(!p.ready.length&&!p.sessions.length){if(p.notReady)sync188Badge();return}
  syncAgain=true;sync188Badge();
  if(syncTimer)clearTimeout(syncTimer);
- syncTimer=setTimeout(()=>{syncTimer=null;void flushStudent()},250);
+ syncTimer=setTimeout(()=>{syncTimer=null;void flushStudent()},8000);
 }
 async function flushStudent(force=false){
- if(!studentReady||!sc||studentSyncing||!force&&Date.now()<sync188RetryAt)return;
+ if(!studentReady||!sc||studentSyncing||Date.now()<sync1891QuotaUntil||!force&&Date.now()<sync188RetryAt)return;
  const sid=cloudSid,code=studentCode,connection=sc;
  studentSyncing=true;sync188UpdateDialog();
  let failed=null,failedStage='';
@@ -1925,7 +1925,7 @@ async function flushStudent(force=false){
      }catch(e){failed=e;failedStage=sync188Stage}
    }
    // One bad submitted session must not prevent other submitted histories from syncing.
-   for(const s of [...p.sessions].sort((a,b)=>Number(!!sync188SessionErrors[a.id])-Number(!!sync188SessionErrors[b.id])).slice(0,20)){
+   for(const s of (failed?.code==='resource-exhausted'?[]:[...p.sessions]).sort((a,b)=>Number(!!sync188SessionErrors[a.id])-Number(!!sync188SessionErrors[b.id])).slice(0,20)){
      if(sid!==cloudSid||!studentReady)return;
      sync188Stage='Lịch sử lượt đã nộp';
      try{
@@ -1943,7 +1943,8 @@ async function flushStudent(force=false){
    storageOnly();const after=sync188Pending();
    syncAgain=after.ready.length>0||after.sessions.length>0;
    sync188Error=failed;sync188Stage=failedStage;sync188RetryAt=failed?Date.now()+(['permission-denied','resource-exhausted','invalid-argument','failed-precondition'].includes(String(failed.code||''))?60000:12000):0;
-   if(failed)console.warn('Sync V18.8:',failedStage,failed.code||failed.message||'unknown');
+   if(failed?.code==='resource-exhausted'){sync1891QuotaFailures++;sync1891QuotaUntil=Date.now()+Math.min(15*60000,60000*Math.pow(2,Math.min(sync1891QuotaFailures,4)));sync188RetryAt=Math.max(sync188RetryAt,sync1891QuotaUntil);activity187ErrorUntil=Math.max(activity187ErrorUntil,sync1891QuotaUntil);}else if(!failed){sync1891QuotaFailures=0;sync1891QuotaUntil=0;}
+   if(failed)console.warn('Sync V18.9.1:',failedStage,failed.code||failed.message||'unknown');
  }catch(e){
    if(sid===cloudSid&&studentReady){syncAgain=true;sync188Error=e;sync188RetryAt=Date.now()+12000;console.warn('Sync V18.8:',e.code||e.message||'unknown')}
  }finally{
@@ -1953,14 +1954,15 @@ async function flushStudent(force=false){
 }
 E('student-sync').addEventListener('click',()=>{if(!E('sync188-dialog').open)E('sync188-dialog').showModal();sync188UpdateDialog()});
 E('sync188-close').addEventListener('click',()=>E('sync188-dialog').close());
-E('sync188-now').addEventListener('click',()=>{sync188RetryAt=0;activity187ErrorUntil=0;activity187Schedule(true);void flushStudent(true)});
+E('sync188-now').addEventListener('click',()=>{if(Date.now()<sync1891QuotaUntil){toast('Firebase đang vượt hạn ngạch. Kết quả vẫn chờ gửi; thử lại sau.');return}sync188RetryAt=0;activity187ErrorUntil=0;activity187Schedule(true);void flushStudent(true)});
+E('content1891-refresh').addEventListener('click',()=>{void refreshPublic1891(true)});
 E('sync188-export').addEventListener('click',exportTeacher);
 function clearStudentWatches(){
   for(const off of studentOff)off();studentOff=[];
   if(assignmentOff)assignmentOff();assignmentOff=null;
 }
 function resetStudentView(){
-  sync188Error=null;sync188Stage="";sync188RetryAt=0;sync188Last=0;sync188SessionErrors={};if(E("sync188-dialog")?.open)E("sync188-dialog").close();
+  sync188Error=null;sync188Stage="";sync188RetryAt=0;sync188Last=0;sync188SessionErrors={};sync1891QuotaUntil=0;sync1891QuotaFailures=0;content1891Epoch++;content1891Last=0;content1891Retry=0;content1891Version='';content1891Busy=false;content1891Stale=false;content1891Missing.clear();if(E("sync188-dialog")?.open)E("sync188-dialog").close();
   f184Reset();
   activity187Reset();
   if(studentCode&&cloudSid)storageOnly();
@@ -1969,11 +1971,12 @@ function resetStudentView(){
 }
 function studentAssignmentsHTML(){
   const arr=Object.values(cloudAssignments).sort((a,b)=>(b.created||0)-(a.created||0)),metrics=studentTimeline();
+  const waiting=Object.values(rawOnlineAssignments).some(a=>Array.isArray(a.queue)&&a.queue.some(id=>!byId[id]));
   const content=arr.length?arr.map(a=>{
     const attempts=AdaptiveV12.assignmentAttempts(metrics,a),done=!!attempts;
     const inProgress=pendingSessions().some(s=>s.assignmentId===a.id);return '<div class="panel online-assignment"><div><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?'45 phút':'Luyện tập')+' · '+(done?'Đã nộp '+attempts.attempts+' lần · '+progressValue(attempts.last)+(attempts.delta!==null?' · '+progressDelta(attempts):''):'Chưa nộp')+'</p>'+f184AssignmentBadge(a)+'</div><button class="btn '+(done?'outline':'primary')+'" data-action="cloud-assignment" data-id="'+h(a.id)+'">'+(inProgress?'Tiếp tục':done?'Làm lại':'Bắt đầu')+'</button></div>';
-  }).join(''):'<div class="panel"><p class="muted">Hiện chưa có đề được giao cho lớp của em.</p></div>';
-  return '<section class="section"><div class="section-head"><h2>Đề giáo viên giao</h2><span class="small muted">'+arr.length+' đề</span></div><div class="online-assignments">'+content+'</div></section>';
+  }).join(''):waiting?'':'<div class="panel"><p class="muted">Hiện chưa có đề được giao cho lớp của em.</p></div>';
+  return '<section class="section"><div class="section-head"><h2>Đề giáo viên giao</h2><span class="small muted">'+arr.length+' đề</span></div><div class="online-assignments">'+(waiting?'<div class="panel"><p class="muted">Đang cập nhật học liệu cho đề mới. Đề sẽ xuất hiện khi tải đủ câu hỏi.</p></div>':'')+content+'</div></section>';
 }
 let rawOnlineAssignments={};
 function rebuildOnlineAssignments(){const next={};for(const [id,v] of Object.entries(rawOnlineAssignments)){try{const a=validAssignment({...v,format:'dia12-hki-assignment-v1'});if(a.id===id)next[id]=a}catch{}}cloudAssignments=next;if(view==='home'||view==='exam')render()}
@@ -1982,17 +1985,52 @@ function watchAssignments(){
   const key=grantData?.classKey;if(!key||!studentReady)return;
   const q=sc.query(sm.C.assignments,sc.F.where("targets","array-contains",key));
   assignmentOff=sc.F.onSnapshot(q,snap=>{
-    rawOnlineAssignments={};snap.forEach(d=>rawOnlineAssignments[d.id]=d.data());rebuildOnlineAssignments();
+    rawOnlineAssignments={};snap.forEach(d=>rawOnlineAssignments[d.id]=d.data());rebuildOnlineAssignments();if(Object.values(rawOnlineAssignments).some(a=>Array.isArray(a.queue)&&a.queue.some(id=>!byId[id])))void refreshPublic1891(true,true);
   },()=>studentStatus("Chưa tải được đề giáo viên giao",'error'));
 }
 function extraGroups(){const m=new Map();for(const q of regularStudyQuestions().filter(q=>!bankStore.baseMap[bankStore.root(q.id)])){const k=(q.term||1)+":"+q.lesson;if(!m.has(k))m.set(k,{id:k,title:q.lessonTitle||"Bài "+q.lesson,lesson:q.lesson,term:q.term||1,questions:[]});m.get(k).questions.push(q)}return [...m.values()].sort((a,b)=>a.term-b.term||a.lesson-b.lesson)}
 function extraStudentHTML(){const groups=extraGroups();if(!groups.length)return "";return '<section class="section"><div class="section-head"><h2>Luyện tập bổ sung</h2><span class="small muted">'+groups.reduce((n,g)=>n+g.questions.length,0)+' câu</span></div><div class="lessons">'+groups.map(g=>'<button class="lesson" data-action="practice-supplement" data-id="'+h(g.id)+'"><div class="lesson-top"><span class="index">'+h(ArchV14.label(g.lesson,true))+'</span></div><h3>'+h(g.title)+'</h3><div class="lesson-foot"><div class="row"><span>'+g.questions.length+' câu mới</span><span class="lesson-link">Luyện ngay</span></div></div></button>').join("")+'</div></section>'}
 function startSupplement(id){const g=extraGroups().find(x=>x.id===id);if(g)start(shuffle(g.questions).slice(0,20),"Bổ sung · "+g.title,"practice")}
-function watchStudentBank(){const C=sm.C;
- studentOff.push(sc.F.onSnapshot(sc.col(C.theory),snap=>{if(!studentReady)return;const next={};snap.forEach(doc=>{const v=doc.data();if(v&&typeof v==='object')next[doc.id]=v});theoryCloud=next;ArchV14.register(next);if(['home','lesson','skills','skill','exam','graduation','hsg','adaptive','progress'].includes(view))render()},()=>studentStatus("Chưa tải được lí thuyết trực tuyến; đang dùng nội dung có sẵn","error")));
-for(const [c,ingest] of [[C.qRevisions,x=>bankStore.ingestRevisions(x)],[C.qCatalog,x=>bankStore.ingestCatalog(x)]]){
- studentOff.push(sc.F.onSnapshot(sc.col(c),snap=>{if(!studentReady)return;ingest(snap);cloudLocalChanged();rebuildOnlineAssignments();if(['mistakes','progress','lesson','adaptive','graduation','hsg'].includes(view))render()},()=>studentStatus("Chưa tải được câu hỏi bổ sung","error")))
-}}
+// V18.9.1: a version check + compact immutable chunks; no whole-collection student listener.
+let content1891Epoch=0,content1891Last=0,content1891Retry=0,content1891Version='',content1891Busy=false,content1891Stale=false;
+const content1891Missing=new Set();
+function content1891Info(msg){const el=E('content1891-info');if(el)el.textContent=msg}
+function refs1891(p){const ids=new Set(Object.keys(p?.records||{}));for(const s of [p?.session,...(Array.isArray(p?.pausedSessions)?p.pausedSessions:[]),...(Array.isArray(p?.history)?p.history:[])])for(const id of Array.isArray(s?.queue)?s.queue:[])ids.add(id);return ids}
+function localRaw1891(sid,code){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+'v8:'+sid)||'null')||{}}catch{return {}}}
+async function missingRevisions1891(ids,attempted=content1891Missing){
+ const list=[...new Set(ids)].filter(id=>!byId[id]&&typeof id==='string'&&/^Q[A-F0-9]{20}$/.test(id)&&!attempted.has(id));
+ for(const group of ReadOpt1891.split(list,8)){
+  // Only exact revision documents for references that are actually missing; no full collection fallback.
+  const snaps=await Promise.all(group.map(id=>sc.F.getDocFromServer(sc.doc(sm.C.qRevisions,id))));
+  bankStore.ingestRevisions({forEach:fn=>snaps.filter(d=>d.exists()).forEach(fn)});
+  for(const id of group)attempted.add(id);
+ }
+}
+function applyPublic1891(x){
+ theoryCloud=ReadOpt1891.installPublic(sm.C,x,bankStore);ArchV14.register(theoryCloud);
+ content1891Version=x.version;content1891Stale=!!x.stale;content1891Last=Date.now();
+ content1891Info(x.stale?'Đang dùng học liệu đã lưu; sẽ kiểm tra khi kết nối lại.':'Học liệu đã cập nhật. Không thay đổi tiến độ của em.');
+}
+async function refreshPublic1891(force=false,assignment=false){
+ if(!studentReady||!sc||content1891Busy||document.visibilityState==='hidden'&&!force||Date.now()<content1891Retry||Date.now()<sync1891QuotaUntil)return;
+ const now=Date.now();if(!force&&now-content1891Last<10*60000||force&&!assignment&&now-content1891Last<30000){if(force)content1891Info('Học liệu vừa được kiểm tra.');return}
+ if(assignment&&now-content1891Last<5000){setTimeout(()=>{if(studentReady)void refreshPublic1891(true,true)},5500);return}
+ const epoch=content1891Epoch,sid=cloudSid;content1891Busy=true;content1891Info('Đang kiểm tra phiên bản học liệu…');
+ try{
+  const prev=content1891Version,x=await ReadOpt1891.loadPublic(sc,sm.C);
+  if(!studentReady||sid!==cloudSid||epoch!==content1891Epoch)return;
+  applyPublic1891(x);if(x.stale){content1891Retry=Date.now()+300000;return}
+  const missing=Object.values(rawOnlineAssignments).flatMap(a=>Array.isArray(a.queue)?a.queue:[]);
+  await missingRevisions1891(missing);
+  if(!studentReady||sid!==cloudSid||epoch!==content1891Epoch)return;
+  rebuildOnlineAssignments();cloudLocalChanged();
+  if(prev!==x.version&&['home','lesson','skills','skill','exam','graduation','hsg','adaptive','progress','mistakes'].includes(view))render();
+  if(missing.some(id=>!byId[id]))content1891Info('Có đề mới chưa nhận đủ học liệu. Hệ thống sẽ kiểm tra lại.');
+ }catch(e){if(epoch===content1891Epoch){content1891Retry=Date.now()+(e.code==='resource-exhausted'?300000:120000);content1891Info('Chưa cập nhật được học liệu. Bài làm đang lưu vẫn được giữ.')}}finally{if(epoch===content1891Epoch)content1891Busy=false}
+}
+function watchStudentBank(){/* Poll only when page visible, not a whole-bank realtime listener. */}
+setInterval(()=>{if(studentReady&&document.visibilityState!=='hidden')void refreshPublic1891()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&studentReady)void refreshPublic1891()});
 
 function startOnlineAssignment(id){
   const a=cloudAssignments[id];if(!a){toast("Đề không còn được giao.");return}
@@ -2005,11 +2043,21 @@ function showActivationError(msg){
 async function loadStudentCloud(hash,grant){
   resetStudentView();
   const sid=grant.studentId;
-  const [p,sessions]=await Promise.all([
+  const [p,sessions,packed]=await Promise.all([
     sc.F.getDocFromServer(sc.doc(sm.C.progress,sid)),
-    sc.F.getDocsFromServer(sc.query(sm.C.sessions,sc.F.where("studentId","==",sid)))
+    sc.F.getDocsFromServer(sc.query(sm.C.sessions,sc.F.where("studentId","==",sid))),
+    ReadOpt1891.loadPublic(sc,sm.C)
   ]);
-  await bankStore.load(sc,sm.C,false);
+  applyPublic1891(packed);
+  const raw=localRaw1891(sid,grant.code),refs=refs1891(raw);
+  for(const id of Object.keys(p.exists()?p.data().records||{}:{}))refs.add(id);
+  sessions.forEach(d=>{for(const id of d.data().session?.queue||[])refs.add(id)});
+  try{const old=JSON.parse(localStorage.getItem(STORE_PREFIX+grant.code)||'null');if(old)for(const id of refs1891(old))refs.add(id)}catch{}
+  // Do not open a draft with missing questions, or write over local state during a failed load.
+  await missingRevisions1891(refs);
+  const drafts=[raw.session,...(Array.isArray(raw.pausedSessions)?raw.pausedSessions:[])].filter(Boolean);
+  if(drafts.some(d=>Array.isArray(d.queue)&&d.queue.some(id=>!byId[id])))throw Error('Bài đang làm còn thiếu học liệu. Bài vẫn được lưu; liên hệ giáo viên để cập nhật gói.');
+  if(packed.stale)content1891Retry=Date.now()+300000;
   grantData=grant;grantId=hash;cloudSid=sid;studentCode=grant.code;gradeScope=preferredGrade17(grant);
   state=loadProfile(); // Per-enrolment local state, never shared with a recycled class code.
   const migrationKey="dia12-v8-migrated:"+sid;
@@ -2098,7 +2146,7 @@ async function studentLogout(){
   forceProfileCode='';
   openProfile();
 }
-window.addEventListener('online',()=>{if(studentReady){cloudLocalChanged();if(syncAgain){sync188RetryAt=0;void flushStudent(true)}}});
+window.addEventListener('online',()=>{if(studentReady){cloudLocalChanged();void refreshPublic1891();if(syncAgain&&Date.now()>=sync1891QuotaUntil){sync188RetryAt=0;void flushStudent(true)}}});
 setInterval(()=>{if(studentReady&&syncAgain&&!studentSyncing)void flushStudent();if(studentReady)void syncDuelScores()},12000);
 E('profile-form').addEventListener('submit',e=>{e.preventDefault();void connectStudent(profileInput.value)});
 profileDialog.addEventListener('cancel',e=>{if(!studentReady)e.preventDefault()});
@@ -2110,7 +2158,7 @@ render();openProfile();
     if(forceProfileCode)history.replaceState(null,'',location.pathname+location.search);
     profileInput.value=forceProfileCode||localStorage.getItem(PROFILE_KEY)||'';
     E('profile-error').textContent="Đang kết nối Firebase…";
-    sm=await import("./firebase-connect.js");sc=sm.connect('student');
+    sm=await import("./firebase-connect.js?v=18.9.1");sc=sm.connect('student');
     let first=true;
     sc.A.onAuthStateChanged(sc.auth,async user=>{
       if(!first)return;first=false;
