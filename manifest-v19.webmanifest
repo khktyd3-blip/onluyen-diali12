@@ -1,0 +1,25 @@
+{
+  "name": "Khám phá Địa lí",
+  "short_name": "Địa lí",
+  "lang": "vi",
+  "id": "./On_luyen_Dia_li_12_Hoc_sinh.html",
+  "start_url": "./On_luyen_Dia_li_12_Hoc_sinh.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3faf6",
+  "theme_color": "#116763",
+  "icons": [
+    {
+      "src": "icon-v19-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-v19-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
