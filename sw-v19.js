@@ -1,7 +1,7 @@
 /* Student shell only; no Firestore API, private records, teacher HTML, Auth API or
  * public snapshot caching here. Snapshot verification/caching is in ContentV19. */
 'use strict';
-const CACHE='dia12-v19-shell-2';
+const CACHE='dia12-v19-shell-3';
 const SHELL=["./", "./On_luyen_Dia_li_12_Hoc_sinh.html", "./manifest-v19.webmanifest", "./icon-v19-192.png", "./icon-v19-512.png", "./firebase-connect.js?v=18.9.1", "./question-bank.js", "./curriculum-v13.js", "./curriculum-10-11.js", "./curriculum-12-v187.js?v=18.7", "./architecture-v14.js?v=18.7", "./bank-v10.js?v=18.9.1", "./read-opt-v1891.js?v=18.9.1", "./content-v19.js?v=19.0", "./content-v192.js?v=19.2", "./adaptive-v12.js", "./specialty-v18.js?v=18.0", "./specialty-student-v18.js?v=18.2", "./studio-v182.js?v=18.2", "./studio-student-v182.js?v=18.2", "./personal-v183.js?v=18.3", "./personal-student-v183.js?v=18.3", "./focus-v184.js?v=18.4", "./focus-student-v184.js?v=18.4"];
 const urls=new Set(SHELL.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
