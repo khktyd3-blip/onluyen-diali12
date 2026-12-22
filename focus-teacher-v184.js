@@ -3,7 +3,7 @@ let f184Class="",f184Assignment="all",f184Period="30",f184ReportFilter="all";
 function f184TeacherReset(){f184Class="";f184Assignment="all";f184Period="30";f184ReportFilter="all"}
 function f184TargetSettings(a){
  const p=FocusV184.policy(a.focus184,a.mode),el=$("f184-target-settings");if(!el)return;
- el.innerHTML='<div class="f184-settings"><h3>Chế độ tập trung</h3><label>Kiểu làm bài<select id="f184-assignment-mode">'+opts([["none","Tự luyện bình thường"],["focus","Luyện tập tập trung"],...(a.mode==="exam"?[["strict","Thi thử tập trung nghiêm túc"]]:[])],p?.mode||"none")+'</select></label><div class="f184-settings-grid" id="f184-policy-fields"><label>Thời lượng mục tiêu<select id="f184-assignment-minutes" '+(a.mode==="exam"?"disabled":"")+'>'+opts(FocusV184.MINUTES.map(x=>[String(x),x+" phút"]),String(a.mode==="exam"?45:p?.minutes||15))+'</select></label><label>Ngưỡng nhắc nhở<select id="f184-assignment-limit">'+opts(FocusV184.LIMITS.map(x=>[String(x),x?x+" lần":"Không giới hạn"]),String(p?.limit||0))+'</select></label></div><label id="f184-auto-row" class="f184-checkbox"><input type="checkbox" id="f184-auto-submit" '+(p?.autoSubmit?"checked":"")+'> Tự nộp khi đủ số lần rời màn hình (chỉ thi thử nghiêm túc, khi HS quay lại)</label><p class="small muted">Chỉ phát hiện trang bị ẩn và rời bài trong chế độ nghiêm túc. Không khóa tab hoặc thiết bị, không theo dõi nội dung ứng dụng khác. Cuộc gọi, tắt màn hình cũng có thể tạo sự kiện. Thiết lập mới áp dụng cho lượt bắt đầu sau khi cập nhật; không sửa lịch sử.</p></div>';
+ el.innerHTML='<div class="f184-settings"><h3>Chế độ tập trung</h3><label>Kiểu làm bài<select id="f184-assignment-mode">'+opts([["none","Tự luyện bình thường"],["focus","Luyện tập tập trung"],...(a.mode==="exam"?[["strict","Thi thử tập trung nghiêm túc"]]:[])],p?.mode||"none")+'</select></label><div class="f184-settings-grid" id="f184-policy-fields"><label>Thời lượng mục tiêu<select id="f184-assignment-minutes" '+(a.mode==="exam"?"disabled":"")+'>'+opts((a.mode==="exam"?[examMinutes194(a)]:FocusV184.MINUTES).map(x=>[String(x),x+" phút"]),String(a.mode==="exam"?examMinutes194(a):p?.minutes||15))+'</select></label><label>Ngưỡng nhắc nhở<select id="f184-assignment-limit">'+opts(FocusV184.LIMITS.map(x=>[String(x),x?x+" lần":"Không giới hạn"]),String(p?.limit||0))+'</select></label></div><label id="f184-auto-row" class="f184-checkbox"><input type="checkbox" id="f184-auto-submit" '+(p?.autoSubmit?"checked":"")+'> Tự nộp khi đủ số lần rời màn hình (chỉ thi thử nghiêm túc, khi HS quay lại)</label><p class="small muted">Chỉ phát hiện trang bị ẩn và rời bài trong chế độ nghiêm túc. Không khóa tab hoặc thiết bị, không theo dõi nội dung ứng dụng khác. Cuộc gọi, tắt màn hình cũng có thể tạo sự kiện. Thiết lập mới áp dụng cho lượt bắt đầu sau khi cập nhật; không sửa lịch sử.</p></div>';
  f184SettingsState()
 }
 function f184SettingsState(){
@@ -14,10 +14,10 @@ function f184SettingsState(){
 }
 function f184ReadSettings(a){
  const mode=$("f184-assignment-mode")?.value;if(!mode||mode==="none")return null;
- const p=FocusV184.policy({mode,minutes:Number($("f184-assignment-minutes")?.value),limit:Number($("f184-assignment-limit")?.value),autoSubmit:$("f184-auto-submit")?.checked===true},a.mode);
+ const p=FocusV184.policy({mode,minutes:a.mode==="exam"?examMinutes194(a):Number($("f184-assignment-minutes")?.value),limit:Number($("f184-assignment-limit")?.value),autoSubmit:$("f184-auto-submit")?.checked===true},a.mode);
  return p
 }
-function f184AssignmentLabel(a){const p=FocusV184.policy(a?.focus184,a?.mode);return !p?"":'<span class="f184-chip">'+(p.mode==="strict"?"Thi thử tập trung":"Tập trung")+' · '+p.minutes+' phút'+(p.autoSubmit?" · Tự nộp ở "+p.limit+" lần":"")+'</span>'}
+function f184AssignmentLabel(a){const p=FocusV184.policy(a?.focus184,a?.mode);if(p&&a.mode==="exam")p.minutes=examMinutes194(a);return !p?"":'<span class="f184-chip">'+(p.mode==="strict"?"Thi thử tập trung":"Tập trung")+' · '+p.minutes+' phút'+(p.autoSubmit?" · Tự nộp ở "+p.limit+" lần":"")+'</span>'}
 function f184FocusData(now=Date.now()){
  const classes=uniqueClasses();if(!classes.includes(f184Class))f184Class=classes.includes(classFilter)?classFilter:classes[0]||"";
  const roster=numberedRoster().filter(s=>s.cls===f184Class),assigns=Object.values(db.assignments).sort((a,b)=>(b.created||0)-(a.created||0));
@@ -55,6 +55,7 @@ function f184Export(){
 }
 document.addEventListener("change",e=>{
  const id=e.target.id;
+ if(id==="target-duration194"){const el=$("f184-assignment-minutes"),n=Number(e.target.value);if(el&&Number.isInteger(n)&&n>=1&&n<=180)el.innerHTML=opts([[String(n),n+" phút"]],String(n));return}
  if(["f184-assignment-mode","f184-assignment-limit"].includes(id)){f184SettingsState();return}
  if(view!=="focus184"||!teacherReady)return;
  if(id==="f184-class"){f184Class=e.target.value;f184Assignment="all";render()}

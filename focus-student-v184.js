@@ -17,10 +17,10 @@ function f184PolicyText(p){
  return (p.mode==="strict"?"Thi thử tập trung nghiêm túc":"Luyện tập tập trung")+" · "+p.minutes+" phút";
 }
 function f184PolicyDetails(p){
- return "Trong lượt này website ghi nhận lần trang bị ẩn hoặc rời bài theo chế độ. Mục tiêu "+p.minutes+" phút; thiết bị vẫn có thể thoát. Không theo dõi ứng dụng khác. Giáo viên có thể xem bản tổng hợp khi em nộp bài."+(p.mode==="strict"?" Thời gian thi 45 phút vẫn chạy khi rời bài.":"")+(p.limit?" Ngưỡng "+p.limit+" lần.":"")+(p.autoSubmit?" Khi đủ "+p.limit+" lần rời bài, hệ thống sẽ nộp khi em quay lại (hoặc khi hết giờ).":" Chỉ nhắc nhở; không tự nộp vì rời màn hình.");
+ return "Trong lượt này website ghi nhận lần trang bị ẩn hoặc rời bài theo chế độ. Mục tiêu "+p.minutes+" phút; thiết bị vẫn có thể thoát. Không theo dõi ứng dụng khác. Giáo viên có thể xem bản tổng hợp khi em nộp bài."+(p.mode==="strict"?" Thời gian thi vẫn chạy khi rời bài.":"")+(p.limit?" Ngưỡng "+p.limit+" lần.":"")+(p.autoSubmit?" Khi đủ "+p.limit+" lần rời bài, hệ thống sẽ nộp khi em quay lại (hoặc khi hết giờ).":" Chỉ nhắc nhở; không tự nộp vì rời màn hình.");
 }
 function f184AssignmentBadge(a){
- const p=FocusV184.policy(a?.focus184,a?.mode);
+ const p=FocusV184.policy(a?.focus184,a?.mode);if(p&&a.mode==="exam")p.minutes=examMinutes194(a);
  return p?' <span class="f184-chip">'+h(f184PolicyText(p))+(p.autoSubmit?" · Tự nộp ở "+p.limit+" lần":"")+'</span>':"";
 }
 function f184Full(){
@@ -32,8 +32,9 @@ function f184Full(){
 function f184ExitFull(){if(document.fullscreenElement&&document.exitFullscreen)try{const p=document.exitFullscreen();if(p?.catch)p.catch(()=>{})}catch{}}
 function f184StartAssigned(a){
  const p=FocusV184.policy(a.focus184,a.mode);
- const launch=()=>{start(a.queue.map(id=>byId[id]),a.title,a.mode,a.id,"",p?{policy:p,source:"teacher"}:null);if(p&&view==="quiz"&&f184Current())f184Full()};
- if(p)ask(f184PolicyText(p),f184PolicyDetails(p),"Bắt đầu",launch);else launch();
+ const launch=()=>{start(a.queue.map(id=>byId[id]),a.title,a.mode,a.id,"",p?{policy:p,source:"teacher"}:null,null,{durationMinutes:examMinutes194(a)});if(p&&a.mode!=="exam"&&view==="quiz"&&f184Current())f184Full()};
+ // The main exam start handler supplies one confirmation, also for strict focus.
+ if(a.mode==="exam")launch();else if(p)ask(f184PolicyText(p),f184PolicyDetails(p),"Bắt đầu",launch);else launch();
 }
 function f184StartSelf(){
  if(!studentCode)return;
@@ -48,7 +49,7 @@ function f184StartSelf(){
 }
 function f184EnableCurrent(){
  const s=state.session;if(!s||s.finished||view!=="quiz"||s.focus184)return;
- const p=FocusV184.policy({mode:"focus",minutes:s.mode==="exam"?45:15},s.mode);
+ const p=FocusV184.policy({mode:"focus",minutes:s.mode==="exam"?examMinutes194(s):15},s.mode);
  ask("Bật chế độ tập trung?",f184PolicyDetails(p)+" Thống kê bắt đầu từ thời điểm bật.","Bật tập trung",()=>{
   if(state.session!==s||s.finished||view!=="quiz")return;
   s.focus184=FocusV184.create(p,s.mode,"self");if(f184Visible())FocusV184.enter(s.focus184);

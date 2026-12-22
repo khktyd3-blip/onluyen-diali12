@@ -8,7 +8,7 @@ function number(n,max=MAX_MS){return finite(n)?Math.max(0,Math.min(max,Math.roun
 function policy(raw,mode="practice"){
  if(!raw||!["focus","strict"].includes(raw.mode))return null;
  const strict=raw.mode==="strict"&&mode==="exam";
- const minutes=mode==="exam"?45:MINUTES.includes(Number(raw.minutes))?Number(raw.minutes):15;
+ const minutes=mode==="exam"?(Number.isInteger(raw.minutes)&&raw.minutes>=1&&raw.minutes<=180?raw.minutes:45):MINUTES.includes(Number(raw.minutes))?Number(raw.minutes):15;
  const limit=LIMITS.includes(Number(raw.limit))?Number(raw.limit):0;
  return {mode:strict?"strict":"focus",minutes,limit,autoSubmit:strict&&limit>0&&raw.autoSubmit===true};
 }
