@@ -39,7 +39,7 @@ async function verifyManifest(m){
 }
 async function fetchText(path,max){
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),18000);
- try{const r=await fetch(new URL(URLROOT+path,g.location.href),{cache:'no-cache',credentials:'omit',signal:ac.signal});if(!r.ok)throw Object.assign(Error('Học liệu chưa sẵn sàng ('+r.status+').'),{status:r.status});if(Number(r.headers.get('content-length'))>max)throw Error('Tệp quá lớn.');const s=await r.text();if(size(s)>max)throw Error('Tệp quá lớn.');return s}finally{clearTimeout(t)}
+ try{const r=await fetch(new URL(URLROOT+path,g.location.href),{cache:'no-cache',credentials:'same-origin',signal:ac.signal});if(!r.ok)throw Object.assign(Error('Học liệu chưa sẵn sàng ('+r.status+').'),{status:r.status});if(Number(r.headers.get('content-length'))>max)throw Error('Tệp quá lớn.');const s=await r.text();if(size(s)>max)throw Error('Tệp quá lớn.');return s}finally{clearTimeout(t)}
 }
 async function part(C,m,k,cacheOnly=false){
  const info=m.index.parts[k],id='part:'+info.hash;
