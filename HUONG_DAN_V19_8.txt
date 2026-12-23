@@ -1,0 +1,7 @@
+V19.8 TEST – BỔ SUNG CÔNG THỨC THEO CHỦ ĐỀ
+Tổng số công thức nền: 143; bổ sung: 47.
+Công thức được nhóm theo xử lí số liệu, tự nhiên, dân cư, kinh tế, đổi đơn vị.
+Trang học sinh: Kĩ năng -> Thư viện công thức theo chủ đề.
+Trang quản trị V19.7 vẫn dùng để biên tập và công bố.
+LƯU Ý QUAN TRỌNG: Nếu đã công bố thư viện V19.7 vào Firebase, bản công bố sẽ ưu tiên và có thể che các công thức nền mới. Cần nhập/gộp dữ liệu mới vào bản quản trị trước khi công bố; không ghi đè tùy tiện.
+Đây là bản thử nghiệm; không đưa thẳng lên main.

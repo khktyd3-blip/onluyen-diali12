@@ -82,7 +82,7 @@ async function load(C,{force=false}={}){
  if(prior?.format===FORMAT&&!force&&Date.now()-checked<TTL)return {...prior,stale:false,cached:true};
  try{
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),18000);
- let p;try{const r=await fetch(new URL(FILE,g.location.href),{cache:'no-cache',credentials:'omit',signal:ac.signal});if(!r.ok)throw error('Chưa có tệp học liệu V19 ('+r.status+').');if(Number(r.headers.get('content-length'))>MAX)throw error('Tệp quá lớn.');const s=await r.text();if(size(s)>MAX)throw error('Tệp quá lớn.');p=await verify(C,JSON.parse(s))}finally{clearTimeout(timer)}
+ let p;try{const r=await fetch(new URL(FILE,g.location.href),{cache:'no-cache',credentials:'same-origin',signal:ac.signal});if(!r.ok)throw error('Chưa có tệp học liệu V19 ('+r.status+').');if(Number(r.headers.get('content-length'))>MAX)throw error('Tệp quá lớn.');const s=await r.text();if(size(s)>MAX)throw error('Tệp quá lớn.');p=await verify(C,JSON.parse(s))}finally{clearTimeout(timer)}
  if(prior?.format===FORMAT&&p.created<prior.created&&p.version!==prior.version)throw error('Máy chủ đang trả gói cũ. Giữ phiên bản đã lưu.');
  if(prior&&prior.version!==p.version){for(const [id,r] of Object.entries(prior.data[C.qRevisions]))if(!own(p.data[C.qRevisions],id))archive[id]=r;await put('archive',archive)}
  // New package cached only after complete verification. Do not remove old local progress.

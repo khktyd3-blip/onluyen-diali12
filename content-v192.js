@@ -39,7 +39,7 @@ async function verifyManifest(m){
 }
 async function fetchText(path,max){
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),18000);
- try{const r=await fetch(new URL(URLROOT+path,g.location.href),{cache:'no-cache',credentials:'omit',signal:ac.signal});if(!r.ok)throw Object.assign(Error('Học liệu chưa sẵn sàng ('+r.status+').'),{status:r.status});if(Number(r.headers.get('content-length'))>max)throw Error('Tệp quá lớn.');const s=await r.text();if(size(s)>max)throw Error('Tệp quá lớn.');return s}finally{clearTimeout(t)}
+ try{const r=await fetch(new URL(URLROOT+path,g.location.href),{cache:'no-cache',credentials:'same-origin',signal:ac.signal});if(!r.ok)throw Object.assign(Error('Học liệu chưa sẵn sàng ('+r.status+').'),{status:r.status});if(Number(r.headers.get('content-length'))>max)throw Error('Tệp quá lớn.');const s=await r.text();if(size(s)>max)throw Error('Tệp quá lớn.');return s}finally{clearTimeout(t)}
 }
 async function part(C,m,k,cacheOnly=false){
  const info=m.index.parts[k],id='part:'+info.hash;
@@ -112,7 +112,7 @@ async function run(C,{force=false,grade,all=false,refs=[]}={}){
   if(last){neededGrades=previousGrades;return {...last,stale:true,error:e}}
   if(manifest&&cur?.m?.version!==manifest.version)try{last=await assemble(C,manifest,true);return last}catch{}
   // Existing V19.0 file is an explicit recovery path during staged rollout.
-  const old=await V.load(C,{force:false});last={...old,complete:true,stale:true,version:'v19-fallback:'+old.version};return last;
+  try{const old=await V.load(C,{force:false});last={...old,complete:true,stale:true,version:'v19-fallback:'+old.version};return last}catch(legacyError){throw Error('Học liệu V19.2: '+(e?.message||e)+'; dự phòng V19: '+(legacyError?.message||legacyError))}
  }
 }
 function load(C,options={}){
