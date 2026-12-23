@@ -1,0 +1,5 @@
+V19.8.1: HIỂN THỊ CÔNG THỨC MỞ RỘNG NGAY TRONG CHỦ ĐỀ TRẠM KĨ NĂNG
+Mở Kĩ năng -> Tính toán Địa lí tự nhiên / Dân cư / Kinh tế / Xử lí số liệu / Đổi đơn vị -> cuộn xuống thư viện công thức mở rộng.
+Không sửa nội dung ngân hàng câu hỏi, Firebase hay dữ liệu học sinh.
+Lưu ý: Phần Kiến thức & hình ảnh phía trên vẫn là nội dung nền; thư viện mở rộng xuất hiện ở phần dưới. Nếu Firebase đã có bản công bố cũ, có thể che công thức mới: cần hợp nhất và công bố lại.
+Bản thử nghiệm, chỉ triển khai nhánh v19-6-test.
