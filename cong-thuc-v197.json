@@ -2048,6 +2048,226 @@
       "level": "TN",
       "type": "short",
       "options": []
+    },
+    {
+      "id": "SK199-001",
+      "group": "calc-nature",
+      "title": "Biên độ nhiệt",
+      "stem": "Nhiệt độ tháng cao nhất 31°C, thấp nhất 17°C. Tính biên độ nhiệt năm (°C).",
+      "answer": "14",
+      "guide": "31 − 17 = 14°C.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-002",
+      "group": "calc-nature",
+      "title": "Nhiệt độ trung bình năm",
+      "stem": "Tổng nhiệt độ trung bình của 12 tháng là 312°C. Tính nhiệt độ trung bình năm (°C).",
+      "answer": "26",
+      "guide": "312 / 12 = 26°C.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-003",
+      "group": "calc-nature",
+      "title": "Tổng lượng mưa",
+      "stem": "Lượng mưa 6 tháng đầu năm là 620 mm, 6 tháng cuối là 1180 mm. Tính tổng lượng mưa năm (mm).",
+      "answer": "1800",
+      "guide": "620 + 1180 = 1800 mm.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-004",
+      "group": "calc-nature",
+      "title": "Cân bằng ẩm",
+      "stem": "Lượng mưa năm là 1800 mm, lượng bốc hơi là 1200 mm. Tính cân bằng ẩm (mm).",
+      "answer": "600",
+      "guide": "1800 − 1200 = 600 mm.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-005",
+      "group": "calc-nature",
+      "title": "Độ che phủ rừng",
+      "stem": "Một vùng có 2,4 triệu ha rừng và 6 triệu ha diện tích tự nhiên. Tính độ che phủ rừng (%).",
+      "answer": "40",
+      "guide": "2,4 / 6 × 100 = 40%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-006",
+      "group": "calc-nature",
+      "title": "Tỉ trọng lượng mưa mùa mưa",
+      "stem": "Mùa mưa có 1350 mm, cả năm 1800 mm. Tính tỉ trọng mưa mùa mưa (%).",
+      "answer": "75",
+      "guide": "1350 / 1800 × 100 = 75%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-007",
+      "group": "calc-nature",
+      "title": "Lưu lượng nước",
+      "stem": "Một sông có lưu lượng trung bình 120 m³/s trong 1 giờ. Tính thể tích nước qua mặt cắt (m³).",
+      "answer": "432000",
+      "guide": "120 × 3600 = 432000 m³.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-008",
+      "group": "calc-nature",
+      "title": "Mật độ sông suối",
+      "stem": "Tổng chiều dài sông suối là 600 km trên diện tích 2000 km². Tính mật độ sông suối (km/km²).",
+      "answer": "0.3",
+      "guide": "600 / 2000 = 0,3 km/km².",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-009",
+      "group": "calc-nature",
+      "title": "Diện tích rừng",
+      "stem": "Diện tích lãnh thổ 15000 km², độ che phủ rừng 40%. Tính diện tích rừng (km²).",
+      "answer": "6000",
+      "guide": "15000 × 40 / 100 = 6000 km².",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-010",
+      "group": "calc-nature",
+      "title": "Lượng mưa trung bình ngày",
+      "stem": "Tháng có 300 mm mưa trong 30 ngày. Tính lượng mưa bình quân ngày (mm/ngày).",
+      "answer": "10",
+      "guide": "300 / 30 = 10 mm/ngày.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-011",
+      "group": "calc-population",
+      "title": "Mật độ dân số",
+      "stem": "Dân số 2,4 triệu người, diện tích 3000 km². Tính mật độ dân số (người/km²).",
+      "answer": "800",
+      "guide": "2400000 / 3000 = 800 người/km².",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-012",
+      "group": "calc-population",
+      "title": "Tỉ lệ dân thành thị",
+      "stem": "Dân số thành thị 1,8 triệu, tổng dân số 4 triệu. Tính tỉ lệ dân thành thị (%).",
+      "answer": "45",
+      "guide": "1,8 / 4 × 100 = 45%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-013",
+      "group": "calc-population",
+      "title": "Dân số nông thôn",
+      "stem": "Dân số 2 triệu người, tỉ lệ thành thị 35%. Tính dân số nông thôn (nghìn người).",
+      "answer": "1300",
+      "guide": "2 × (100 − 35)/100 = 1,3 triệu = 1300 nghìn.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-014",
+      "group": "calc-population",
+      "title": "Gia tăng tự nhiên",
+      "stem": "Tỉ suất sinh thô 16‰, tử thô 6‰. Tính tỉ lệ gia tăng tự nhiên (%).",
+      "answer": "1",
+      "guide": "(16 − 6) / 10 = 1%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-015",
+      "group": "calc-population",
+      "title": "Tỉ suất sinh thô",
+      "stem": "Một địa phương có 2000 trẻ sinh sống và dân số trung bình 100000 người. Tính tỉ suất sinh thô (‰).",
+      "answer": "20",
+      "guide": "2000 / 100000 × 1000 = 20‰.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-016",
+      "group": "calc-population",
+      "title": "Tỉ suất tử thô",
+      "stem": "Một địa phương có 800 người chết và dân số trung bình 100000 người. Tính tỉ suất tử thô (‰).",
+      "answer": "8",
+      "guide": "800 / 100000 × 1000 = 8‰.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-017",
+      "group": "calc-population",
+      "title": "Gia tăng cơ học",
+      "stem": "Tỉ suất nhập cư 9‰ và xuất cư 4‰. Tính tỉ suất gia tăng cơ học (‰).",
+      "answer": "5",
+      "guide": "9 − 4 = 5‰.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-018",
+      "group": "calc-population",
+      "title": "Tỉ lệ thất nghiệp",
+      "stem": "Lực lượng lao động 50000 người, số thất nghiệp 2500 người. Tính tỉ lệ thất nghiệp (%).",
+      "answer": "5",
+      "guide": "2500 / 50000 × 100 = 5%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-019",
+      "group": "calc-population",
+      "title": "Tỉ lệ lao động có việc làm",
+      "stem": "Lực lượng lao động 60000 người, số có việc làm 57000 người. Tính tỉ lệ có việc làm (%).",
+      "answer": "95",
+      "guide": "57000 / 60000 × 100 = 95%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
+    },
+    {
+      "id": "SK199-020",
+      "group": "calc-population",
+      "title": "Biến động dân số",
+      "stem": "Dân số đầu kì 1,2 triệu, cuối kì 1,26 triệu. Tính mức tăng dân số cả kì (%).",
+      "answer": "5",
+      "guide": "(1,26 − 1,2)/1,2 × 100 = 5%.",
+      "level": "TN",
+      "type": "short",
+      "options": []
     }
   ]
 }
