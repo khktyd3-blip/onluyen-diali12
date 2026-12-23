@@ -112,7 +112,7 @@ async function run(C,{force=false,grade,all=false,refs=[]}={}){
   if(last){neededGrades=previousGrades;return {...last,stale:true,error:e}}
   if(manifest&&cur?.m?.version!==manifest.version)try{last=await assemble(C,manifest,true);return last}catch{}
   // Existing V19.0 file is an explicit recovery path during staged rollout.
-  const old=await V.load(C,{force:false});last={...old,complete:true,stale:true,version:'v19-fallback:'+old.version};return last;
+  try{const old=await V.load(C,{force:false});last={...old,complete:true,stale:true,version:'v19-fallback:'+old.version};return last}catch(legacyError){throw Error('Học liệu V19.2: '+(e?.message||e)+'; dự phòng V19: '+(legacyError?.message||legacyError))}
  }
 }
 function load(C,options={}){
