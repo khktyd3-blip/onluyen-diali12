@@ -3,6 +3,7 @@
 // Only this function holds a repository-scoped GitHub token.
 const {pack,PROJECT,C,PREFIX,MANIFEST}=require('../_publish192/pack.cjs');
 const crypto=require('node:crypto');
+const {requestOK,patchExamTimes}=require('../_publish192/exam-times.cjs');
 const API_KEY='AIzaSyCAujTWVeicyVQDbBdhFw3FetqIQpuEgEY';
 const UID='zYXEBuZZR6RmH7RC7JdMgugcLsn2';
 const ORIGIN='https://onluyendiali12.vercel.app';
@@ -70,7 +71,7 @@ function githubConfig(){
  if(!token||!/^[-\w.]+\/[-\w.]+$/.test(repo||'')||!branch||!name||!email)throw FAIL(503,'Chưa cấu hình 5 biến môi trường GitHub trên Vercel.');
  return {repo,branch,token,author:{name,email}};
 }
-async function publish(cfg,token){
+async function publish(cfg,token,timeRequest=null){
  const base='https://api.github.com/repos/'+cfg.repo;
  const headers={Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};
  const gh=(path,method='GET',body)=>request(base+path,{method,headers,...(body?{body:JSON.stringify(body)}:{})},'GitHub');
@@ -82,9 +83,13 @@ async function publish(cfg,token){
  const old=await fetch(base+'/contents/'+MANIFEST+'?ref='+head,{headers:{...headers,Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(15000),redirect:'error'});
  if(old.ok){previous=JSON.parse(await old.text());if(previous?.format!=='diali-public-v192'||previous.project!==PROJECT)throw FAIL(502,'Danh mục cũ không đúng dự án.')}
  else if(old.status!==404)throw FAIL(502,'Không kiểm tra được phiên bản GitHub hiện có.');
- const result=pack(await source(token));
+ const result=timeRequest?await patchExamTimes(previous,timeRequest,async k=>{
+  const r=await fetch(base+'/contents/'+PREFIX+k+'.json?ref='+head,{headers:{...headers,Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(15000),redirect:'error'});
+  if(!r.ok)throw FAIL(409,'Không đọc được học liệu đã công bố trên GitHub.');
+  return r.text();
+ }):pack(await source(token));
  const m=result.manifest;
- if(!result.counts.active&&!result.counts.theory&&!result.counts.revisions)throw FAIL(409,'Kho học liệu rỗng; không thay thế phiên bản đang dùng.');
+ if(!timeRequest&&!result.counts.active&&!result.counts.theory&&!result.counts.revisions)throw FAIL(409,'Kho học liệu rỗng; không thay thế phiên bản đang dùng.');
  if(previous&&Object.keys(previous.index?.catalog||{}).some(id=>!Object.hasOwn(m.index.catalog,id)))throw FAIL(409,'Có mã danh mục cũ bị thiếu; hãy đối soát Firebase trước khi công bố.');
  // Confirm the actual Git tree objects. A manually removed/corrupted shard
  // must be restored even if the manifest version has not changed.
@@ -102,7 +107,7 @@ async function publish(cfg,token){
  async function flush(){if(!batch.length)return;t=await gh('/git/trees','POST',{base_tree:t.sha,tree:batch});batch=[];total=0}
  for(const e of changes){const n=Buffer.byteLength(JSON.stringify(e));if(batch.length&&total+n>8*1024*1024)await flush();batch.push(e);total+=n}await flush();
  const current=(await gh(refPath.replace('/refs/','/ref/'))).object.sha;if(current!==head)throw FAIL(409,'GitHub đã thay đổi trong lúc công bố; hãy kiểm tra rồi thử lại.');
- const commit=await gh('/git/commits','POST',{message:'Công bố học liệu Địa lí '+m.version.slice(0,12),tree:t.sha,parents:[head],author:cfg.author,committer:cfg.author});
+ const commit=await gh('/git/commits','POST',{message:(timeRequest?'Cập nhật thời lượng đề Địa lí ':'Công bố học liệu Địa lí ')+m.version.slice(0,12),tree:t.sha,parents:[head],author:cfg.author,committer:cfg.author});
  await gh(refPath,'PATCH',{sha:commit.sha,force:false});
  return {version:m.version,commit:commit.sha,unchanged:false,counts:result.counts};
 }
@@ -111,7 +116,14 @@ module.exports=async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Chỉ hỗ trợ POST.'})}
  if(req.headers.origin!==ORIGIN)return res.status(403).json({error:'Chỉ công bố từ website chính.'});
  const token=String(req.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._-]{100,8000})$/)?.[1];if(!token)return res.status(401).json({error:'Cần đăng nhập giáo viên.'});
- try{await authorize(token);const cfg=githubConfig();const result=await publish(cfg,token);return res.status(200).json(result)}
+ try{
+  await authorize(token);const cfg=githubConfig();
+  let body=req.body??{};if(typeof body==='string')try{body=JSON.parse(body)}catch{throw FAIL(400,'Yêu cầu không hợp lệ.')}
+  if(!body||typeof body!=='object'||Array.isArray(body))throw FAIL(400,'Yêu cầu không hợp lệ.');
+  // Never turn an invalid timing request into a full Firestore-reading publication.
+  let timing=null;if(body.action==='exam-times')timing=requestOK(body);else if(Object.keys(body).length)throw FAIL(400,'Thao tác công bố không hợp lệ.');
+  const result=await publish(cfg,token,timing);return res.status(200).json(result)
+ }
  catch(e){return res.status(e.status||500).json({error:e.status?e.message:'Dữ liệu học liệu không hợp lệ hoặc công bố chưa hoàn tất. Kiểm tra ngân hàng và thử lại sau.'})}
 };
 module.exports._test={authorize,source,publish,value,fields};
