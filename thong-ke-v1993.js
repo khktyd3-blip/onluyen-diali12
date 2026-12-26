@@ -136,7 +136,7 @@ function paint(){
  if(old)old.remove();
  const cls=view==="dashboard"?classFilter:view==="activity187"?activity187Class:"",state=classLoads.get(cls),pend=pendingFor(cls),msg=[];
  if(!ready())msg.push(publicState==="error"?"Chưa tải được ngân hàng đã công bố: "+publicError+". Chưa thể tính tiến độ chính xác.":"Đang tải ngân hàng đã công bố của lớp 10, 11 và 12. Chưa thể tính tiến độ.");
- else msg.push("Đã tải ngân hàng thống kê: "+[10,11,12].map(g=>"Lớp "+g+": "+gradePool17(g).length+" câu").join(" · ")+(publicStale?" · đang dùng bản công bố đã lưu, có thể chưa mới nhất.":" · "+publicSource+"."));
+ else msg.push(publicStale?"Đang dùng học liệu đã lưu; có thể chưa cập nhật.":"Học liệu đã sẵn sàng.");
  if(view==="dashboard"){
   if(!cls)msg.push("Chọn một lớp để tải kết quả của lớp đó; không tự đọc cả trường.");
   else if(waitClass(cls))msg.push("Đang tải kết quả "+cls+"…");
@@ -195,5 +195,10 @@ document.addEventListener("click",e=>{
  const st=db.students[b.dataset.code];
  if(st&&(!ready()||!hasClass(st.cls))){e.preventDefault();e.stopImmediatePropagation();notify("Chưa tải đủ học liệu hoặc kết quả lớp. Chọn lớp và chờ tải kết quả trước khi xem chi tiết.")}
 },true);
+// Read-only status for the local reporting UI. No requests or mutations.
+window.StatsV1993=Object.freeze({
+ state(cls){const x=classLoads.get(cls);return {ready:ready(),classReady:!!cls&&hasClass(cls),loading:waitClass(cls),stale:publicStale,pending:pendingFor(cls),at:x?.at||results1891Last||0}},
+ pendingStudent(sid){return {n:partialRecords.get(sid)?.size||0,s:partialSessions.get(sid)?.size||0}}
+});
 if(active()&&statsViews.has(view)){paint();schedule()}
 })();
