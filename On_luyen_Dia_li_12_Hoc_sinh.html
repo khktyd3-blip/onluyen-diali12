@@ -1569,21 +1569,23 @@ function resumeExam195(s){
  if(!s||s.mode!=='exam'){if(s)resumeSaved(s.id);return}
  const sid=cloudSid,epoch=content1891Epoch;ask('Tiếp tục bài đang làm?',s.title+' · '+examMinutes194(s)+' phút khi bắt đầu. Thời gian còn lại: '+clock(s)+'.','Tiếp tục',()=>{if(sid===cloudSid&&epoch===content1891Epoch)resumeSaved(s.id)});
 }
-async function refreshExamList195(){
+let lastExamRefresh196=0,lastExamGrade196=0,lastResultRead196=0;
+async function refreshExamList195(silent=false){
  if(time195Busy||!studentReady||!sm)return;
- const run=++time195Run,sid=cloudSid,epoch=content1891Epoch;time195Busy=true;toast('Đang cập nhật đề luyện…');
+ if(silent&&lastExamGrade196===gradeScope&&Date.now()-lastExamRefresh196<60000)return;lastExamRefresh196=Date.now();lastExamGrade196=gradeScope;
+ const run=++time195Run,sid=cloudSid,epoch=content1891Epoch;time195Busy=true;if(!silent)toast('Đang cập nhật đề luyện…');
  try{
   // Static material only. Do not enter missingRevisions1891 or cloudLocalChanged.
   const p=await ContentV192.load(sm.C,{force:true,grade:gradeScope,refs:[...refs1891(state),...refs1891(deferred190)]});
   if(run!==time195Run||sid!==cloudSid||epoch!==content1891Epoch||!studentReady)return;
-  if(p.stale){toast('Chưa kiểm tra được đề mới. Bài đang làm vẫn được giữ.');return}
+  if(p.stale){if(!silent)toast('Chưa kiểm tra được đề mới. Bài đang làm vẫn được giữ.');return}
   applyPublic1891(p);if(['exam','graduation','hsg'].includes(view))render();
-  toast('Đã cập nhật đề luyện.');
- }catch{if(run===time195Run&&sid===cloudSid)toast('Chưa cập nhật được đề luyện. Vui lòng kiểm tra mạng.')}
+  if(!silent)toast('Đã cập nhật đề luyện.');
+ }catch{if(!silent&&run===time195Run&&sid===cloudSid)toast('Chưa cập nhật được đề luyện. Vui lòng kiểm tra mạng.')}
  finally{if(run===time195Run)time195Busy=false}
 }
 async function verifyExamStart195(qs,title,mode,assignmentId,scopeKey,focusOpts,lessonContext185,opts193,target,confirmed=false,shown=null){
- if(time195Busy||!studentReady||!sm)return;
+ if(time195Busy){toast('Đang cập nhật đề luyện, em thử lại sau giây lát.');return}if(!studentReady||!sm)return;
  const run=++time195Run,sid=cloudSid,epoch=content1891Epoch,shownView=view,shownGrade=gradeScope,priorSession=state.session;
  time195Busy=true;toast('Đang kiểm tra thời lượng đề…');
  try{
@@ -1766,7 +1768,7 @@ if(force){final();toast(reason==='focus'?'Đã đủ ngưỡng rời màn hình.
 let m=quizMetrics(s);const details='Đã trả lời đầy đủ '+m.answered+'/'+m.n+' câu.'+(m.remaining?' Còn '+m.remaining+' câu chưa hoàn thành.':'')+(m.flags?' Có '+m.flags+' câu đã đánh dấu xem lại.':'');const c=scopeCoverage186(s);ask('Nộp bài?',details+(c?.left?' Toàn bài còn '+c.left+' câu chưa trả lời đủ. Em có thể luyện tiếp đúng bài sau khi nộp.':'')+(s.exam193?' Em đã hoàn thành phần tự luận trên giấy chưa?':'')+' Sau khi nộp, em không thể sửa đáp án trong lượt này.','Nộp bài',final)}
 function resultPage(){const s=state.session;if(!s)return home();const all=s.queue.map(id=>({q:byId[id],g:s.graded[id]||grade(byId[id],s.answers[id])}));let correct=all.filter(x=>x.g.correct).length,units=all.reduce((n,x)=>n+x.g.count,0),total=all.reduce((n,x)=>n+x.g.total,0),points=all.reduce((n,x)=>n+x.g.points,0),wrong=all.filter(x=>!x.g.correct);let exam=s.mode==='exam',mixed=!!examMeta193(s.exam193),p185=lessonSessionScope185(s);if(mixed)points=all.reduce((n,x)=>n+examPoints193(x.q,x.g),0);return '<div class="result"><div class="row"><button class="btn outline" '+(p185?'data-action="back-lesson185"':'data-action="nav" data-view="'+(s.track18==='graduation'?'graduation':s.track18==='advanced'?'hsg':'home')+'"')+'>← '+(p185?'Về '+h(lessonLabel185(p185.l)):'Trang ôn luyện')+'</button>'+soundButton()+'</div><section class="result-hero"><div class="result-medal" aria-hidden="true">'+(percent(units,total)>=80?'🏆':percent(units,total)>=50?'⭐':'🧭')+'</div><h1>'+h(s.title)+'</h1><div class="score-ring" style="--p:'+clamp(exam?points*(mixed?100/7:10):percent(units,total),0,100)+'%"><div><span class="result-score">'+(exam?vn(points,2)+(mixed?'/7':'/10'):percent(units,total)+'%')+'</span><small>'+(exam?(mixed?'Điểm trắc nghiệm':'Điểm đề luyện'):'Tỉ lệ đúng')+'</small></div></div><p class="result-subtitle">Đã nộp bài · '+quizMetrics(s).answered+'/'+all.length+' câu trả lời đầy đủ. '+(percent(units,total)>=80?'Làm tốt lắm!':'Mỗi lời giải là một cơ hội tiến bộ.')+'</p><p class="small">Thời gian '+(exam?'tính giờ':'lượt luyện')+': '+h(elapsedLabel194(s))+'</p></section>'+lessonResultNext185(s)+'<div class="result-grid"><div class="stat"><span class="stat-symbol" aria-hidden="true">✅</span><span class="metric">Câu đúng hoàn toàn</span><span class="value">'+correct+'/'+all.length+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🎯</span><span class="metric">Ý / đáp án đúng</span><span class="value">'+units+'/'+total+'</span></div><div class="stat"><span class="stat-symbol" aria-hidden="true">🔁</span><span class="metric">Câu cần xem lại</span><span class="value">'+wrong.length+'</span></div></div>'+(exam?'<div class="panel stack"><h3>Điểm theo từng phần</h3>'+['mc','tf','short'].map(type=>{let t=all.filter(x=>x.q.type===type).reduce((n,x)=>n+(mixed?examPoints193(x.q,x.g):x.g.points),0);return '<div class="row"><span>'+labels[type]+'</span><strong>'+vn(t,2)+' / '+((mixed?{mc:'4',tf:'2',short:'1'}:{mc:'4,5',tf:'4',short:'1,5'})[type])+'</strong></div>'}).join('')+'</div>':'')+(mixed?essayHTML193(s,true):'')+f184Result(s)+(p185?'':resultGameHTML())+resultComparisonHTML(s)+'<div class="result-actions"><button class="btn outline" data-action="export-teacher">Xuất bản sao Excel</button><button class="btn outline" data-action="retry-wrong" '+(!wrong.length?'disabled':'')+'>Luyện lại câu chưa đúng</button><button class="btn outline" data-action="review-all">Xem lời giải và đáp án</button><button class="btn outline" data-action="nav" data-view="home">Chọn bài khác</button>'+(s.assignmentId?.startsWith("D")?'<button class="btn primary" data-action="nav" data-view="duel">Xem kết quả thách đấu</button>':'')+'</div><details class="home185-disclosure result-review185"><summary>Chi tiết bài làm · '+all.length+' câu</summary><div class="review-list">'+all.map(({q,g},i)=>'<div class="review-row"><div><span class="review-type">Câu '+(i+1)+' · '+(q.exam?'Đề '+q.exam.slice(1):ArchV14.label(q.lesson,true))+' · '+labels[q.type]+'</span><p>'+h(q.stem)+'</p></div><div class="row"><span class="review-status '+(!g.correct?'wrong':'')+'">'+(g.correct?'Đúng':hasAny(q,s.answers[q.id])?(q.type==='tf'?g.count+'/4 đúng':'Sai'):'Chưa làm')+'</span><button class="btn outline" data-action="review-one" data-index="'+i+'">Xem</button></div></div>').join('')+'</div></details></div>'}
 function render(){if(!studentCode){root.innerHTML='<main class="login-backdrop"><div class="login-brand"><div class="brand-mark">ĐL</div><h1>Khám phá Địa lí</h1><p>Học tập và ôn luyện</p></div></main>';return}if(view==='quiz'&&!state.session)view='home';if(view==='result'&&!state.session)view='home';root.innerHTML=({home,skills:skillsPage,skill:skillDetail,adaptive:p183Page,duel:duelPage,self:selfPracticePage,lesson:detail,exam:examPage,graduation:examPage,hsg:examPage,mistakes:mistakePage,progress:progressPage,quiz,result:resultPage}[view]||home)();if(view==="self")selfUpdate()}
-function setView(v,scroll=true){f184BeforeView(v);view=v;render();if(v==='duel'&&cloudVerified190)void watchDuels();if(['home','exam'].includes(v)&&cloudVerified190)void watchAssignments();if(scroll)window.scrollTo({top:0,behavior:'instant'});f184AfterView();activity187Schedule(true)}
+function setView(v,scroll=true){f184BeforeView(v);view=v;render();if(v==='duel'&&cloudVerified190)void watchDuels();if(['home','exam'].includes(v)&&cloudVerified190)void watchAssignments();if(['exam','graduation','hsg'].includes(v)&&studentReady)void refreshExamList195(true);if(scroll)window.scrollTo({top:0,behavior:'instant'});f184AfterView();activity187Schedule(true)}
 function goto(i){let s=state.session;if(!s)return;closeMobileQuestionMap();s.index=clamp(i,0,s.queue.length-1);s.essayOpen193=false;save();setView('quiz')}
 function check(){const s=state.session,q=current();if(!q||s.mode==='exam'||s.finished||s.graded[q.id])return;let a=s.answers[q.id];if(!isAnswered(q,a)){toast('Hãy hoàn thành đáp án trước khi kiểm tra.');return}let g=grade(q,a);s.graded[q.id]=g;record(q,a,g);save();playGeoSound(g.correct?'correct':'wrong');render();if(window.matchMedia('(max-width:780px)').matches){root.querySelector('.feedback')?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}if(g.correct&&state.streak>0&&state.streak%5===0){toast('Tuyệt vời! 🔥 '+state.streak+' câu đúng liên tiếp!');celebrateGeo()}}
 let loadingScope192=false;
@@ -1835,13 +1837,14 @@ switch(action){
  case 'nav':document.getElementById('study-menu')?.close();setView(b.dataset.view);break;
  case 'filter':group=b.dataset.group;render();break;
  case 'go-course':setView('home');document.getElementById('lesson-search186')?.focus({preventScroll:true});break;
- case 'grade-scope':{const g=Number(b.dataset.id);if(g!==gradeScope&&setStudyGrade17(g)){browse185=false;search186='';if(view==='lesson'||view==='graduation')view='home';historyExpanded=false;render();window.scrollTo({top:0,behavior:'instant'})}break}
+ case 'grade-scope':{const g=Number(b.dataset.id);if(g!==gradeScope&&setStudyGrade17(g)){browse185=false;search186='';if(view==='lesson'||view==='graduation')view='home';historyExpanded=false;render();if(['exam','hsg'].includes(view))void refreshExamList195(true);window.scrollTo({top:0,behavior:'instant'})}break}
  case 'course-kind':courseKind=b.dataset.id;render();document.getElementById('year-course')?.scrollIntoView({behavior:'instant'});break;
  case 'exam-grade161':break;
  case 'exam-category':examCategory=b.dataset.id;render();break;
  case 'essay-open193':if(state.session?.exam193&&!state.session.finished){state.session.essayOpen193=true;storageOnly();setView('quiz')}break;
  case 'essay-back193':if(state.session){state.session.essayOpen193=false;storageOnly();setView('quiz')}break;
  case 'refresh-exams195':void refreshExamList195();break;
+ case 'refresh-assignments196':if(Date.now()-assignChecked190<60000)toast('Đề được giao vừa được kiểm tra.');else void watchAssignments(true);break;
  case 'public-set':{const a=ArchV14.publicSets(theoryCloud).find(x=>x.id===b.dataset.id);if(!permittedPublicSet(a)||a.queue.some(id=>!byId[id]||!bankStore.resolve(id,true))){toast('Đề chưa tải đủ hoặc có câu đã ẩn.');break}start(a.queue.map(id=>byId[id]),a.title,a.mode,a.id.slice(2),a.category==='tn'?'specialty-set:graduation:'+a.id:a.category==='hsg'?'specialty-set:advanced:'+a.id:'',null,null,{meta:a.exam193||null,durationMinutes:examMinutes194(a),timeTarget195:{kind:'public',id:a.id}});break}
  case 'year-scope':yearScope=b.dataset.id;render();document.getElementById('year-course')?.scrollIntoView({behavior:'instant'});break;
  case 'skill196-start':{const t=b.dataset.type||'all',pool=(window.SKILLS196||[]).filter(q=>t==='all'||q.type===t);if(!pool.length){toast('Chưa có câu hỏi.');break}start(pickVariants(pool,Math.min(10,pool.length),q=>!!state.records[q.id]),'Rèn kĩ năng · '+(t==='all'?'Tổng hợp':t==='mc'?'Nhiều lựa chọn':t==='tf'?'Đúng – sai':'Trả lời ngắn'),'practice','','skill196:'+t);break}
@@ -2031,13 +2034,13 @@ function cloudLocalChanged(){
  const p=sync188Pending();
  if(!p.ready.length&&!p.sessions.length){if(p.notReady)sync188Badge();return}
  syncAgain=true;sync188Badge();
- if(!syncNext190)syncNext190=Date.now()+45000;
+ if(!syncNext190)syncNext190=Date.now()+90000;
  if(!cloudVerified190||navigator.onLine===false||syncTimer)return;
  syncTimer=setTimeout(()=>{syncTimer=null;void flushStudent()},Math.max(0,syncNext190-Date.now()));
 }
 async function flushStudent(force=false){
  if(!studentReady||initializing190||!cloudVerified190||navigator.onLine===false||!sc||studentSyncing||Date.now()<sync1891QuotaUntil||Date.now()<sync188RetryAt||(!force&&Date.now()<syncNext190))return;
- syncNext190=Date.now()+45000;
+ syncNext190=Date.now()+90000;
  const sid=cloudSid,code=studentCode,connection=sc;
  studentSyncing=true;sync188UpdateDialog();
  let failed=null,failedStage='';
@@ -2090,7 +2093,7 @@ async function flushStudent(force=false){
 }
 E('student-sync').addEventListener('click',()=>{if(!E('sync188-dialog').open)E('sync188-dialog').showModal();sync188UpdateDialog()});
 E('sync188-close').addEventListener('click',()=>E('sync188-dialog').close());
-E('sync188-now').addEventListener('click',async()=>{if(Date.now()<sync1891QuotaUntil){toast('Firebase đang vượt hạn ngạch. Kết quả vẫn giữ tại máy; thử lại sau.');return}if(!cloudVerified190){await reconnect190(true);return}if(Date.now()<sync188RetryAt){toast('Vui lòng đợi một lúc trước khi gửi lại.');return}activity187Schedule(true);if(view!=='quiz'&&!studentSyncing&&(!historyChecked190||Date.now()-historyChecked190>=6*3600000)){try{await readResults190(cloudSid,state)}catch(e){noteCloud190(e)}}void flushStudent(true)});
+E('sync188-now').addEventListener('click',async()=>{if(Date.now()<sync1891QuotaUntil){toast('Firebase đang vượt hạn ngạch. Kết quả vẫn giữ tại máy; thử lại sau.');return}if(!cloudVerified190){await reconnect190(true);return}if(Date.now()<sync188RetryAt){toast('Vui lòng đợi một lúc trước khi gửi lại.');return}activity187Schedule(true);if(view!=='quiz'&&!studentSyncing&&Date.now()-lastResultRead196>=10*60000&&(!historyChecked190||Date.now()-historyChecked190>=6*3600000)){try{await readResults190(cloudSid,state)}catch(e){noteCloud190(e)}}void flushStudent(true)});
 E('local190-export').addEventListener('click',()=>{if(!studentCode||!cloudSid)return;storageOnly();const payload={format:'dia12-local-student-backup-v19',studentId:cloudSid,code:studentCode,exportedAt:Date.now(),localState:state,originalKey:storeKey()};const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));a.href=url;a.download='Sao_luu_rieng_tu_'+studentCode+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Đã lưu bản sao riêng tư. Không đăng lên GitHub.');});
 E('content1891-refresh').addEventListener('click',()=>{void refreshPublic1891(true)});
 E('sync188-export').addEventListener('click',exportTeacher);
@@ -2099,7 +2102,7 @@ function clearStudentWatches(){
   if(assignmentOff)assignmentOff();assignmentOff=null;
 }
 function resetStudentView(){
-  time195Run++;time195Busy=false;
+  time195Run++;time195Busy=false;lastExamRefresh196=0;lastExamGrade196=0;lastResultRead196=0;
   deferred190={records:{},history:[]};cloudVerified190=false;authRetry190=0;syncNext190=0;historyChecked190=0;assignChecked190=0;duelChecked190=0;rawOnlineAssignments={};if(syncTimer)clearTimeout(syncTimer);syncTimer=null;sync188Error=null;sync188Stage="";sync188RetryAt=0;sync188Last=0;sync188SessionErrors={};sync1891QuotaUntil=quota190();sync1891QuotaFailures=0;content1891Epoch++;content1891Last=0;content1891Retry=0;content1891Version='';content1891Busy=false;content1891Stale=false;content1891Missing.clear();if(E("sync188-dialog")?.open)E("sync188-dialog").close();
   f184Reset();
   activity187Reset();
@@ -2114,12 +2117,12 @@ function studentAssignmentsHTML(){
     const attempts=AdaptiveV12.assignmentAttempts(metrics,a),done=!!attempts;
     const inProgress=pendingSessions().some(s=>s.assignmentId===a.id);return '<div class="panel online-assignment"><div><h3>'+h(a.title)+'</h3><p class="small muted">'+a.queue.length+' câu · '+(a.mode==='exam'?examMinutes194(a)+' phút':'Luyện tập')+' · '+(done?'Đã nộp '+attempts.attempts+' lần · '+progressValue(attempts.last)+(attempts.delta!==null?' · '+progressDelta(attempts):''):'Chưa nộp')+'</p>'+f184AssignmentBadge(a)+'</div><button class="btn '+(done?'outline':'primary')+'" data-action="cloud-assignment" data-id="'+h(a.id)+'">'+(inProgress?'Tiếp tục':done?'Làm lại':'Bắt đầu')+'</button></div>';
   }).join(''):waiting?'':'<div class="panel"><p class="muted">Hiện chưa có đề được giao cho lớp của em.</p></div>';
-  return '<section class="section"><div class="section-head"><h2>Đề giáo viên giao</h2><span class="small muted">'+arr.length+' đề</span></div><div class="online-assignments">'+(waiting?'<div class="panel"><p class="muted">Đang cập nhật học liệu cho đề mới. Đề sẽ xuất hiện khi tải đủ câu hỏi.</p></div>':'')+content+'</div></section>';
+  return '<section class="section"><div class="section-head"><h2>Đề giáo viên giao</h2><button class="btn outline" data-action="refresh-assignments196">Cập nhật đề được giao</button></div><div class="online-assignments">'+(waiting?'<div class="panel"><p class="muted">Đang cập nhật học liệu cho đề mới. Đề sẽ xuất hiện khi tải đủ câu hỏi.</p></div>':'')+content+'</div></section>';
 }
 let rawOnlineAssignments={};
 function rebuildOnlineAssignments(){const next={};for(const [id,v] of Object.entries(rawOnlineAssignments)){try{const a=validAssignment({...v,format:'dia12-hki-assignment-v1'});if(a.id===id)next[id]=a}catch{}}cloudAssignments=next;if(view==='home'||view==='exam')render()}
 async function watchAssignments(force=false){
- if(!studentReady||!cloudVerified190||navigator.onLine===false||assignBusy190||Date.now()<sync1891QuotaUntil||!force&&Date.now()-assignChecked190<10*60000)return;
+ if(!studentReady||!cloudVerified190||navigator.onLine===false||assignBusy190||Date.now()<sync1891QuotaUntil||!force&&Date.now()-assignChecked190<30*60000)return;
  const key=grantData?.classKey,sid=cloudSid;if(!key)return;
  assignBusy190=true;assignChecked190=Date.now();
  try{const snap=await sc.F.getDocsFromServer(sc.query(sm.C.assignments,sc.F.where('targets','array-contains',key)));
@@ -2140,7 +2143,13 @@ const content1891Missing=new Set();
 function content1891Info(msg){const el=E('content1891-info');if(el)el.textContent=msg}
 function refs1891(p){const ids=new Set(Object.keys(p?.records||{}));for(const s of [p?.session,...(Array.isArray(p?.pausedSessions)?p.pausedSessions:[]),...(Array.isArray(p?.history)?p.history:[])])for(const id of Array.isArray(s?.queue)?s.queue:[])ids.add(id);return ids}
 function localRaw1891(sid,code){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+'v8:'+sid)||'null')||{}}catch{return {}}}
-async function missingRevisions1891(ids,attempted=content1891Missing){
+let missing196Flight=Promise.resolve();
+function missingRevisions1891(ids,attempted=content1891Missing){
+ const sid=cloudSid,epoch=content1891Epoch,copy=[...ids];
+ const work=missing196Flight.catch(()=>{}).then(()=>{if(sid===cloudSid&&epoch===content1891Epoch)return readMissing196(copy,attempted)});
+ missing196Flight=work;return work
+}
+async function readMissing196(ids,attempted=content1891Missing){
  const sid=cloudSid,epoch=content1891Epoch,unknown=[...new Set(ids)].filter(id=>!byId[id]&&typeof id==='string'&&/^Q[A-F0-9]{20}$/.test(id));
  if(unknown.length)try{const p=await ContentV192.load(sm.C,{grade:gradeScope,refs:unknown});if(sid!==cloudSid||epoch!==content1891Epoch)return;applyPublic1891(p)}catch{}
  if(sid!==cloudSid||epoch!==content1891Epoch)return;
@@ -2149,7 +2158,7 @@ async function missingRevisions1891(ids,attempted=content1891Missing){
  for(const group of ReadOpt1891.split(list,8)){
   // Only exact revision documents for references that are actually missing; no full collection fallback.
   const snaps=await Promise.all(group.map(id=>sc.F.getDocFromServer(sc.doc(sm.C.qRevisions,id))));
-  bankStore.ingestRevisions({forEach:fn=>snaps.filter(d=>d.exists()).forEach(fn)});await ContentV19.remember(snaps);
+  if(sid!==cloudSid||epoch!==content1891Epoch)return;bankStore.ingestRevisions({forEach:fn=>snaps.filter(d=>d.exists()).forEach(fn)});await ContentV19.remember(snaps);if(sid!==cloudSid||epoch!==content1891Epoch)return;
   for(const id of group)attempted.add(id);
  }
 }
@@ -2208,6 +2217,7 @@ function historyAck190(sid,raw){
 }
 function saveHistoryAck190(){if(!cloudSid||!historyChecked190)return;try{localStorage.setItem('dia12-v19-ack:'+cloudSid,JSON.stringify({uid:sc?.auth.currentUser?.uid,checked:historyChecked190,ids:[...sessionSeen]}))}catch{}}
 async function readResults190(sid,raw,forceHistory=false){
+ lastResultRead196=Date.now();
  const ack=historyAck190(sid,raw);if(ack){for(const id of ack.ids)sessionSeen.add(id);historyChecked190=ack.checked||0}
  const need=forceHistory||!historyChecked190||Date.now()-historyChecked190>=6*3600000;
  const [p,hs]=await Promise.allSettled([sc.F.getDocFromServer(sc.doc(sm.C.progress,sid)),need?sc.F.getDocsFromServer(sc.query(sm.C.sessions,sc.F.where('studentId','==',sid))):Promise.resolve(null)]);
@@ -2365,7 +2375,7 @@ E('profile-form').addEventListener('submit',e=>{e.preventDefault();void connectS
 profileDialog.addEventListener('cancel',e=>{if(!studentReady)e.preventDefault()});
 profileDialog.addEventListener('close',()=>{if(!studentReady&&!studentConnecting)openProfile()});
 render();openProfile();
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw-v19.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw-v19.js",{updateViaCache:"none"}).catch(()=>{});
 (async()=>{
   try{
     const p=new URLSearchParams(location.hash.slice(1));forceProfileCode=p.get('ma')||'';

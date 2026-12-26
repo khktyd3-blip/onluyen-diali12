@@ -79,7 +79,7 @@ async function ensurePublic(force=false){
   }catch(e){
    if(ep===generation){publicState="error";publicError=String(e?.message||e);publicRetryAt=Date.now()+60000}
    return false
-  }finally{if(ep===generation){publicPromise=null;redraw()}}
+  }finally{if(ep===generation){publicPromise=null;redraw();schedule()}}
  })();
  publicPromise=work;return work
 }
@@ -89,11 +89,6 @@ v196Ensure=async function(name){
  const z=await original.v196Ensure(name);
  if(bankStore.loaded&&theoryLoaded){publicState="ready";publicStale=false;publicSource="Firebase (đã tải trong phiên)";replay()}
  return z
-};
-activity187Stop=function(){
- if(active()&&activity187Class&&activity187Health==="ready"&&activity187ClassKey1891===sidList(activity187Class).join("|"))
-  classLoads.set(activity187Class,{state:"ready",key:classKey(activity187Class),at:Date.now()});
- return original.activity187Stop()
 };
 async function loadClass(cls,force=false){
  if(!active()||!cls||!ready()||classFlight)return false;
@@ -116,7 +111,7 @@ async function loadClass(cls,force=false){
   }catch(e){
    if(ep===generation)classLoads.set(cls,{state:"error",key,tryAt:now,error:String(e?.message||e)});
    return false
-  }finally{if(ep===generation){classFlight=null;redraw()}}
+  }finally{if(ep===generation){classFlight=null;redraw();schedule()}}
  })();
  classFlight=work;return work
 }
@@ -167,16 +162,14 @@ function paint(){
  }
 }
 function schedule(){
- if(!active()||!statsViews.has(view))return;
- // Run only once per transition; public files don't consume Firestore reads.
+ if(!active()||!statsViews.has(view)||document.visibilityState==='hidden')return;
  if(!ready()&&publicState==="idle"&&!publicPromise)void ensurePublic();
- if(view==="dashboard"&&classFilter&&ready()&&!classFlight&&!results1891Last){
-  // Let render finish stopping the previous class watcher; if its server
-  // results were already complete, do not repeat those same reads.
-  const cls=classFilter;
-  Promise.resolve().then(()=>{if(active()&&view==="dashboard"&&classFilter===cls&&ready()&&!classFlight&&!results1891Last&&(!classLoads.has(cls)||classLoads.get(cls).key!==classKey(cls)))void loadClass(cls)})
+ const selected=()=>view==="dashboard"?classFilter:view==="activity187"?activity187Class:"";
+ const cls=selected();if(cls&&ready()&&!classFlight&&!results1891Last&&(!classLoads.has(cls)||classLoads.get(cls).key!==classKey(cls))){
+  queueMicrotask(()=>{if(active()&&document.visibilityState!=='hidden'&&selected()===cls&&ready()&&!classFlight&&!results1891Last&&(!classLoads.has(cls)||classLoads.get(cls).key!==classKey(cls)))void loadClass(cls)})
  }
 }
+document.addEventListener('visibilitychange',schedule);
 renderTable=function(){const v=original.renderTable();paint();schedule();return v};
 render=function(){const v=original.render();if(statsViews.has(view)){paint();schedule()}return v};
 lockTeacher=function(){
@@ -197,6 +190,7 @@ document.addEventListener("click",e=>{
 },true);
 // Read-only status for the local reporting UI. No requests or mutations.
 window.StatsV1993=Object.freeze({
+ loadPublic:ensurePublic,refreshClass:cls=>loadClass(cls,true),
  state(cls){const x=classLoads.get(cls);return {ready:ready(),classReady:!!cls&&hasClass(cls),loading:waitClass(cls),stale:publicStale,pending:pendingFor(cls),at:x?.at||results1891Last||0}},
  pendingStudent(sid){return {n:partialRecords.get(sid)?.size||0,s:partialSessions.get(sid)?.size||0}}
 });
