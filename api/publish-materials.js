@@ -113,6 +113,7 @@ async function publish(cfg,token,timeRequest=null){
 }
 module.exports=async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.method==='GET'&&(req.query?.capability==='exam-times-v1996'||new URL(req.url||'/',ORIGIN).searchParams.get('capability')==='exam-times-v1996'))return res.status(200).json({protocol:196,examTimes:true});
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Chỉ hỗ trợ POST.'})}
  if(req.headers.origin!==ORIGIN)return res.status(403).json({error:'Chỉ công bố từ website chính.'});
  const token=String(req.headers.authorization||'').match(/^Bearer ([A-Za-z0-9._-]{100,8000})$/)?.[1];if(!token)return res.status(401).json({error:'Cần đăng nhập giáo viên.'});
